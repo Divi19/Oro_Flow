@@ -8,9 +8,9 @@ build/
 .venv/
 venv/
 .DS_Store
-data/
-checkpoints/
-outputs/
+/data/
+/checkpoints/
+/outputs/
 *.npz
 *.npy
 *.pt
