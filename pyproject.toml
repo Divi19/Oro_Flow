@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oroflow"
+version = "0.1.0"
+description = "Terrain-Aware Residual Rectified Flow for 25km-to-3km Weather Downscaling"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "pyproj>=3.6",
+    "torch>=2.2",
+    "huggingface_hub>=0.25",
+    "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+data = [
+    "zarr>=3.0.4",
+    "xarray>=2025.1",
+    "numcodecs>=0.15",
+    "gcsfs>=2024.10",
+    "s3fs>=2024.10",
+    "tqdm>=4.66",
+]
+eval = [
+    "matplotlib>=3.8",
+    "pysteps>=1.10",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
