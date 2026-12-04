@@ -223,6 +223,10 @@ def _fetch_era5_batch(
         arr = np.asarray(da.values, dtype=np.float32)
         if var == "geopotential":
             arr = arr / G0
+        elif var == "mean_sea_level_pressure":
+            arr = arr / 100.0  # Pa -> hPa (~920-1060), prevents float16 overflow
+        elif var == "specific_humidity":
+            arr = arr * 1000.0  # kg/kg -> g/kg (~0-25), preserves float16 precision
         return arr
 
     with ThreadPoolExecutor(max_workers=min(max_workers, len(tasks))) as ex:
