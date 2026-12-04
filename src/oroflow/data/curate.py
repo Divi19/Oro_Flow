@@ -12,6 +12,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import gc
 import json
 import logging
 from pathlib import Path
@@ -385,65 +386,76 @@ def curate_splits(
                 continue
 
             m_t0 = time.monotonic()
-            # 1. Fetch all HRRR tiles for this month in parallel
-            with ThreadPoolExecutor(max_workers=hrrr_workers) as ex:
-                hrrr_results = list(
-                    ex.map(lambda dt: _fetch_hrrr_tiles_for_ts(dt, active_regions, fs_s3), ts_list)
-                )
-
-            # Filter timestamps where HRRR succeeded before fetching ERA5
-            ok_indices = [i for i, r in enumerate(hrrr_results) if r is not None]
-            for i in range(len(ts_list)):
-                if hrrr_results[i] is None:
-                    manifest["skipped_timestamps"].append(ts_list[i].isoformat())
-
-            if not ok_indices:
-                print(f"[WARN] No valid HRRR timestamps for {rel_path}")
-                continue
-
-            ok_ts = [ts_list[i] for i in ok_indices]
-            # 2. Fetch ERA5 for all valid timestamps of the month in one parallel batch
-            era5_batch = _fetch_era5_batch(era5_conus, ok_ts, max_workers=8)
-
             valid_unix: list[int] = []
             era5_buf: dict[str, list[np.ndarray]] = {t.name: [] for t in active_regions}
             hrrr_buf: dict[str, list[np.ndarray]] = {t.name: [] for t in active_regions}
 
-            for b_idx, orig_idx in enumerate(ok_indices):
-                dt = ts_list[orig_idx]
-                era5_snap = era5_batch[b_idx]
-                if not _is_valid_array(era5_snap):
-                    manifest["skipped_timestamps"].append(dt.isoformat())
-                    continue
-
-                hrrr_tiles = hrrr_results[orig_idx]
-                tile_ok = True
-                staged_era5: dict[str, np.ndarray] = {}
-                staged_hrrr: dict[str, np.ndarray] = {}
-                for tile in active_regions:
-                    tdict = hrrr_tiles[tile.name]
-                    if not all(_is_valid_array(tdict[k]) for k in ("t2m", "u10", "v10", "refc")):
-                        tile_ok = False
-                        break
-
-                    t_t2m = _sanitize_array(tdict["t2m"])
-                    t_u_e, t_v_e = rotate_hrrr_wind_to_earth(
-                        _sanitize_array(tdict["u10"]),
-                        _sanitize_array(tdict["v10"]),
-                        bundle[tile.name]["lons"],
+            # Process in small 8-timestamp mini-batches so peak RAM stays < 1.5 GB
+            mini_batch_size = 8
+            for mb_start in range(0, len(ts_list), mini_batch_size):
+                mb_ts = ts_list[mb_start : mb_start + mini_batch_size]
+                with ThreadPoolExecutor(max_workers=hrrr_workers) as ex:
+                    hrrr_results = list(
+                        ex.map(lambda dt: _fetch_hrrr_tiles_for_ts(dt, active_regions, fs_s3), mb_ts)
                     )
-                    t_refc = np.clip(_sanitize_array(tdict["refc"]), 0.0, 85.0)
-                    staged_hrrr[tile.name] = np.stack([t_t2m, t_u_e, t_v_e, t_refc], axis=0)
-                    staged_era5[tile.name] = bundle[tile.name]["regridder"].regrid_stack(era5_snap)
 
-                if not tile_ok:
-                    manifest["skipped_timestamps"].append(dt.isoformat())
+                ok_indices = [i for i, r in enumerate(hrrr_results) if r is not None]
+                for i in range(len(mb_ts)):
+                    if hrrr_results[i] is None:
+                        manifest["skipped_timestamps"].append(mb_ts[i].isoformat())
+
+                if not ok_indices:
+                    del hrrr_results
                     continue
 
-                valid_unix.append(int(dt.timestamp()))
-                for tile in active_regions:
-                    era5_buf[tile.name].append(staged_era5[tile.name])
-                    hrrr_buf[tile.name].append(staged_hrrr[tile.name])
+                ok_ts = [mb_ts[i] for i in ok_indices]
+                era5_batch = _fetch_era5_batch(era5_conus, ok_ts, max_workers=4)
+
+                for b_idx, orig_idx in enumerate(ok_indices):
+                    dt = mb_ts[orig_idx]
+                    era5_snap = era5_batch[b_idx]
+                    if not _is_valid_array(era5_snap):
+                        manifest["skipped_timestamps"].append(dt.isoformat())
+                        continue
+
+                    hrrr_tiles = hrrr_results[orig_idx]
+                    tile_ok = True
+                    staged_era5: dict[str, np.ndarray] = {}
+                    staged_hrrr: dict[str, np.ndarray] = {}
+                    for tile in active_regions:
+                        tdict = hrrr_tiles[tile.name]
+                        if not all(_is_valid_array(tdict[k]) for k in ("t2m", "u10", "v10", "refc")):
+                            tile_ok = False
+                            break
+
+                        t_t2m = _sanitize_array(tdict["t2m"])
+                        t_u_e, t_v_e = rotate_hrrr_wind_to_earth(
+                            _sanitize_array(tdict["u10"]),
+                            _sanitize_array(tdict["v10"]),
+                            bundle[tile.name]["lons"],
+                        )
+                        t_refc = np.clip(_sanitize_array(tdict["refc"]), 0.0, 85.0)
+                        staged_hrrr[tile.name] = np.stack([t_t2m, t_u_e, t_v_e, t_refc], axis=0)
+                        staged_era5[tile.name] = bundle[tile.name]["regridder"].regrid_stack(era5_snap)
+
+                    if not tile_ok:
+                        manifest["skipped_timestamps"].append(dt.isoformat())
+                        continue
+
+                    valid_unix.append(int(dt.timestamp()))
+                    for tile in active_regions:
+                        e_t = staged_era5[tile.name]
+                        h_t = staged_hrrr[tile.name]
+                        if split == "train":
+                            era5_stats.update(e_t[None, ...])
+                            h_stat = h_t.copy()
+                            h_stat[3] = forward_refc_transform(h_stat[3])
+                            target_stats.update(h_stat[None, ...])
+                        era5_buf[tile.name].append(e_t.astype(np.float16))
+                        hrrr_buf[tile.name].append(h_t.astype(np.float16))
+
+                del hrrr_results, era5_batch
+                gc.collect()
 
             if not valid_unix:
                 print(f"[WARN] No valid paired timestamps for {rel_path}")
@@ -453,17 +465,14 @@ def curate_splits(
                 "timestamps_unix": np.asarray(valid_unix, dtype=np.int64)
             }
             for tile in active_regions:
-                e_arr = np.stack(era5_buf[tile.name], axis=0)
-                h_arr = np.stack(hrrr_buf[tile.name], axis=0)
-                if split == "train":
-                    era5_stats.update(e_arr)
-                    h_for_stats = h_arr.copy()
-                    h_for_stats[:, 3] = forward_refc_transform(h_for_stats[:, 3])
-                    target_stats.update(h_for_stats)
-                payload[f"{tile.name}_era5"] = e_arr.astype(np.float16)
-                payload[f"{tile.name}_hrrr"] = h_arr.astype(np.float16)
+                payload[f"{tile.name}_era5"] = np.stack(era5_buf[tile.name], axis=0)
+                payload[f"{tile.name}_hrrr"] = np.stack(hrrr_buf[tile.name], axis=0)
+            del era5_buf, hrrr_buf
+            gc.collect()
 
             np.savez_compressed(shard_path, **payload)
+            del payload
+            gc.collect()
             mb = shard_path.stat().st_size / 1e6
             manifest["shards"][rel_path] = len(valid_unix)
 
