@@ -46,11 +46,13 @@ class Stage1CNextUNet(nn.Module, PyTorchModelHubMixin):
         base_channels: int = 64,
         channel_mults: tuple[int, ...] = (1, 2, 4, 8),
         blocks_per_stage: int = 2,
+        use_era5_skip: bool = True,
     ) -> None:
         super().__init__()
         self.era5_channels = era5_channels
         self.static_channels = static_channels
         self.out_channels = out_channels
+        self.use_era5_skip = use_era5_skip
 
         dims = [base_channels * m for m in channel_mults]
         self.stem = nn.Conv2d(
@@ -104,6 +106,10 @@ class Stage1CNextUNet(nn.Module, PyTorchModelHubMixin):
 
         self.head_norm = nn.GroupNorm(min(32, dims[0]), dims[0])
         self.head_out = nn.Conv2d(dims[0], out_channels, kernel_size=3, padding=1, padding_mode="reflect")
+        if self.use_era5_skip:
+            # Start near the coarse ERA5 baseline so every gradient step learns 3 km terrain/mesoscale corrections
+            nn.init.zeros_(self.head_out.weight)
+            nn.init.zeros_(self.head_out.bias)
 
     def forward(self, era5: torch.Tensor, static_hr: torch.Tensor) -> torch.Tensor:
         x = torch.cat([era5, static_hr], dim=1)
@@ -126,8 +132,13 @@ class Stage1CNextUNet(nn.Module, PyTorchModelHubMixin):
 
         # Force FP32 on final output projection for numerical stability
         h_fp32 = F.gelu(self.head_norm(h)).to(torch.float32)
-        return F.conv2d(
+        out = F.conv2d(
             F.pad(h_fp32, (1, 1, 1, 1), mode="reflect"),
             self.head_out.weight.to(torch.float32),
             self.head_out.bias.to(torch.float32),
         )
+        if self.use_era5_skip and self.out_channels >= 3 and self.era5_channels >= 4:
+            # Add normalized coarse ERA5 [t2m, u10, v10] directly to predicted corrections
+            era5_base = era5[:, [0, 2, 3]].to(torch.float32)
+            out = torch.cat([out[:, :3] + era5_base, out[:, 3:]], dim=1)
+        return out
