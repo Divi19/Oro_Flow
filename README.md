@@ -140,6 +140,17 @@ docs/hf_cards/              # Hugging Face Model Cards & Dataset Card
 tests/                      # Unit tests (pytest)
 ```
 
+## Citation
+
+```bibtex
+@misc{ranjan2026oroflow,
+  author       = {Divieleisch Ranjan},
+  title        = {OroFlow-3km: Terrain-Aware Residual Rectified Flow for 25 km to 3 km Weather Downscaling},
+  year         = {2026},
+  howpublished = {\url{https://huggingface.co/Divi19/oroflow-3km}}
+}
+```
+
 ## License
 
 - **Code & Model Weights:** Apache-2.0 (`LICENSE`).
