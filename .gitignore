@@ -6,6 +6,7 @@ dist/
 build/
 .pytest_cache/
 .venv/
+.venv_modal/
 venv/
 .DS_Store
 /data/
