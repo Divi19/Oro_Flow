@@ -85,6 +85,19 @@ Evaluated on strictly unseen 2025 NOAA HRRRv4 ground truth (`256×256` tiles at 
 
 ---
 
+## Inputs, Outputs & Training Details
+
+| Tensor | Shape | Channels |
+|---|---|---|
+| `era5` *(input)* | `(B, 13, 256, 256)` | Bilinearly upsampled 25 km ERA5: `T2m`, `Td2m`, `U10`, `V10`, surface pressure, MSLP, total column water vapor, plus upper-air temperature, geopotential, and winds |
+| `static_hr` *(input)* | `(B, 9, 256, 256)` | Location-blind 3 km physics: elevation, sub-grid elevation anomaly (`Δz`), X/Y terrain gradients, ruggedness, land-sea mask, and 3 local solar geometry channels |
+| `output` *(prediction)* | `(M, 4, 256, 256)` | 3 km surface weather: **`T2m`** (K), **`U10`** (m/s), **`V10`** (m/s), and composite storm radar **`REFC`** (dBZ, `log1p`-normalized during training) |
+
+- **Strict Temporal Split:** Trained on `2021–2023` (36 monthly shards, 13,113 tiles across Rockies, Gulf Coast, and Midwest), validated on `2024`, and strictly tested on unseen `2025` weather + unseen Cascades mountains.
+- **Training Recipe:** Pure-PyTorch BF16 training on NVIDIA A100 (`B=32` effective batch size), storm-stratified sampling (top-10% storm tiles oversampled to 28%), EDM2 adaptive log-variance weighting, 95th-percentile extreme-tail weighting, `t²`-weighted high-frequency rFFT spectral loss, and post-hoc power-function EMA (`sigma_rel = 0.05`).
+
+---
+
 ## Quickstart (Single Repo, Pure PyTorch)
 
 ```bash
@@ -92,8 +105,11 @@ pip install git+https://github.com/Divi19/Oro_Flow.git
 ```
 
 ```python
+import json
+from pathlib import Path
 import torch
 from huggingface_hub import hf_hub_download
+from oroflow.data.normalization import ChannelNormalizer
 from oroflow.models.stage1 import Stage1CNextUNet
 from oroflow.models.stage2 import Stage2EDM2RFUNet
 from oroflow.models.sampler import sample_rectified_flow
@@ -105,6 +121,10 @@ repo = "Divi19/oroflow-3km"
 stage1 = Stage1CNextUNet.from_pretrained(repo, subfolder="stage1").to(device).eval()
 stage2 = Stage2EDM2RFUNet.from_pretrained(repo, subfolder="stage2").to(device).eval()
 res_norm = ResidualNormalizer.from_json(hf_hub_download(repo, "residual_stats.json"))
+
+# Load dataset target normalizer to convert back to physical K, m/s, and dBZ
+stats_path = hf_hub_download("Divi19/oroflow-era5-hrrr-3km", "norm_stats.json", repo_type="dataset")
+target_norm = ChannelNormalizer.from_dict(json.loads(Path(stats_path).read_text())["target"])
 
 # era5: (1, 13, 256, 256) normalized ERA5; static_hr: (1, 9, 256, 256) terrain + solar
 M = 16
@@ -119,6 +139,10 @@ with torch.inference_mode():
         method="midpoint",
     )
     ensemble_norm = mu_hat + res_norm.denormalize(r_unit)  # (16, 4, 256, 256)
+
+# Physical units: [T2m (K), U10 (m/s), V10 (m/s), REFC (dBZ)]
+ensemble_phys = target_norm.inverse_transform(ensemble_norm.cpu().numpy())
+t2m_celsius = ensemble_phys[:, 0] - 273.15
 ```
 
 ---
@@ -133,6 +157,17 @@ with torch.inference_mode():
 - Predicts 4 surface variables (`T2m`, `U10`, `V10`, `REFC`) rather than full 3D upper-atmosphere profiles.
 - On severe storms, neighborhood placement (`FSS@20dBZ = 61.0%`) and radar texture (`LSD = 2.24`) are strong, while pixel-exact 30 dBZ core overlap (`CSI@30dBZ = 17.0%`) reflects the physical unpredictability of exact 3 km thunderstorm cell locations from coarse 25 km inputs.
 - Not a replacement for official NOAA / NWS life-safety weather warnings.
+
+## Citation
+
+```bibtex
+@misc{ranjan2026oroflow,
+  author       = {Divieleisch Ranjan},
+  title        = {OroFlow-3km: Terrain-Aware Residual Rectified Flow for 25 km to 3 km Weather Downscaling},
+  year         = {2026},
+  howpublished = {\url{https://huggingface.co/Divi19/oroflow-3km}}
+}
+```
 
 ## License
 
