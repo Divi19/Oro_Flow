@@ -32,8 +32,7 @@ except Exception:
         return fn
 
 
-STAGE1_REPO = os.environ.get("OROFLOW_STAGE1_REPO", "Divi19/oroflow-stage1-cnext")
-STAGE2_REPO = os.environ.get("OROFLOW_STAGE2_REPO", "Divi19/oroflow-stage2-rf")
+MODEL_REPO = os.environ.get("OROFLOW_MODEL_REPO", "Divi19/oroflow-3km")
 DATASET_REPO = os.environ.get("OROFLOW_DATASET_REPO", "Divi19/oroflow-era5-hrrr-3km")
 HF_TOKEN = os.environ.get("HF_TOKEN") or None
 
@@ -59,9 +58,9 @@ def _load_assets() -> dict[str, Any]:
     if "loaded" in _CACHE:
         return _CACHE
 
-    stage1 = Stage1CNextUNet.from_pretrained(STAGE1_REPO, token=HF_TOKEN).eval()
-    stage2 = Stage2EDM2RFUNet.from_pretrained(STAGE2_REPO, token=HF_TOKEN).eval()
-    res_p = hf_hub_download(STAGE1_REPO, "residual_stats.json", token=HF_TOKEN)
+    stage1 = Stage1CNextUNet.from_pretrained(MODEL_REPO, subfolder="stage1", token=HF_TOKEN).eval()
+    stage2 = Stage2EDM2RFUNet.from_pretrained(MODEL_REPO, subfolder="stage2", token=HF_TOKEN).eval()
+    res_p = hf_hub_download(MODEL_REPO, "residual_stats.json", token=HF_TOKEN)
     res_norm = ResidualNormalizer.from_json(res_p)
 
     stats_p = hf_hub_download(DATASET_REPO, "norm_stats.json", repo_type="dataset", token=HF_TOKEN)

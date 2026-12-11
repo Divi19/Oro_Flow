@@ -73,10 +73,8 @@ All models are evaluated on **unseen 2025 NOAA HRRRv4 ground truth** (`256×256`
 
 | Artifact | Repo | Description |
 |---|---|---|
-| **Stage-1 Mean Predictor** | `Divi19/oroflow-stage1-cnext` | `28.4M` ConvNeXt-UNet + `residual_stats.json` |
-| **Stage-2 Rectified Flow** | `Divi19/oroflow-stage2-rf` | `44.9M` EDM2-RF UNet (4–8 NFE ensemble generator) |
-| **Matched-Budget Diffusion Baseline** | `Divi19/oroflow-stage2-edm` | `44.9M` Karras EDM baseline for controlled ablations |
-| **5-Year Paired Dataset (2021–2025)** | `Divi19/oroflow-era5-hrrr-3km` | 60 monthly shards (99.82% coverage) + terrain + benchmark maps |
+| **OroFlow-3km (Unified Model)** | `Divi19/oroflow-3km` | Complete `73.3M` pipeline (`stage1/` + `stage2/` + `residual_stats.json` + 2025 visual maps) |
+| **5-Year Paired Dataset (2021–2025)** | `Divi19/oroflow-era5-hrrr-3km` | 60 monthly shards (99.82% coverage) + 3 km terrain + benchmark maps |
 
 ---
 
@@ -96,9 +94,10 @@ from oroflow.training.stage2_trainer import ResidualNormalizer
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-stage1 = Stage1CNextUNet.from_pretrained("Divi19/oroflow-stage1-cnext").to(device).eval()
-stage2 = Stage2EDM2RFUNet.from_pretrained("Divi19/oroflow-stage2-rf").to(device).eval()
-res_stats = hf_hub_download("Divi19/oroflow-stage1-cnext", "residual_stats.json")
+repo = "Divi19/oroflow-3km"
+stage1 = Stage1CNextUNet.from_pretrained(repo, subfolder="stage1").to(device).eval()
+stage2 = Stage2EDM2RFUNet.from_pretrained(repo, subfolder="stage2").to(device).eval()
+res_stats = hf_hub_download(repo, "residual_stats.json")
 res_norm = ResidualNormalizer.from_json(res_stats)
 
 # era5: (1, 13, 256, 256) normalized ERA5; static_hr: (1, 9, 256, 256) terrain + solar
