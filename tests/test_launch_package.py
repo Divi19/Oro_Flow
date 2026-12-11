@@ -13,12 +13,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_hf_cards_and_readme_exist_with_valid_frontmatter() -> None:
     readme = (REPO_ROOT / "README.md").read_text()
     assert "73.3M" in readme
-    assert "Divi19/oroflow-stage2-rf" in readme
+    assert "Divi19/oroflow-3km" in readme
     assert "nvidia/corrdiff-era5-hrrr" in readme
 
     hf_cards = [
-        REPO_ROOT / "docs/hf_cards/stage1_README.md",
-        REPO_ROOT / "docs/hf_cards/stage2_rf_README.md",
+        REPO_ROOT / "docs/hf_cards/oroflow_3km_README.md",
         REPO_ROOT / "docs/hf_cards/dataset_README.md",
         REPO_ROOT / "app/README.md",
     ]
