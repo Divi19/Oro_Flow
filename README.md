@@ -31,9 +31,9 @@ Until now, open-weight **25 km ERA5 → 3 km US HRRR** downscaling on Hugging Fa
 
 OroFlow uses a two-stage Reynolds decomposition (`y = μ_hat + r`):
 
-1. **Stage-1 Mean Predictor — `Divi19/oroflow-stage1-cnext` (`28.4M` params, 1 forward pass):**
+1. **Stage-1 Mean Predictor (`stage1/` in `Divi19/oroflow-3km`, `28.4M` params, 1 forward pass):**
    ConvNeXt-UNet with FiLM terrain/solar conditioning and a zero-initialized ERA5 residual skip connection. Predicts the conditional local mean in **16–29 ms** on an A100.
-2. **Stage-2 Residual Rectified Flow — `Divi19/oroflow-stage2-rf` (`44.9M` params, 4–8 ODE steps):**
+2. **Stage-2 Residual Rectified Flow (`stage2/` in `Divi19/oroflow-3km`, `44.9M` params, 4–8 ODE steps):**
    Magnitude-preserving EDM2-style UNet trained with unit-variance normalized residuals (`residual_stats.json`), EDM2 adaptive log-variance weighting, 95th-percentile extreme-storm tail weighting, and high-frequency `t²`-weighted rFFT spectral loss. Generates sharp, calibrated 16-member weather ensembles in **4–8 NFE** (Euler / Midpoint) and supports seamless full-CONUS tiled inference via built-in MultiDiffusion (`src/oroflow/models/sampler.py`).
 
 ---
@@ -75,9 +75,9 @@ All models are evaluated on **unseen 2025 NOAA HRRRv4 ground truth** (`256×256`
 
 | Artifact | Repo | Description |
 |---|---|---|
-| **OroFlow-3km (Unified Model)** | `Divi19/oroflow-3km` | Complete `73.3M` pipeline (`stage1/` + `stage2/` + `residual_stats.json` + 2025 visual maps) |
-| **Live ZeroGPU Demo Space** | `Divi19/OroFlow-3km` | Interactive Gradio Space running live 25 km → 3 km inference on unseen 2025 weather |
-| **5-Year Paired Dataset (2021–2025)** | `Divi19/oroflow-era5-hrrr-3km` | 60 monthly shards (99.82% coverage) + 3 km terrain + benchmark maps |
+| **OroFlow-3km (Unified Model)** | [`Divi19/oroflow-3km`](https://huggingface.co/Divi19/oroflow-3km) | Complete `73.3M` pipeline (`stage1/` + `stage2/` + `residual_stats.json` + 2025 visual maps) |
+| **Live ZeroGPU Demo Space** | [`Divi19/OroFlow-3km`](https://huggingface.co/spaces/Divi19/OroFlow-3km) | Interactive Gradio Space running live 25 km → 3 km inference on unseen 2025 weather |
+| **5-Year Paired Dataset (2021–2025)** | [`Divi19/oroflow-era5-hrrr-3km`](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km) | 60 monthly shards (99.82% coverage) + 3 km terrain + benchmark maps |
 
 ---
 
