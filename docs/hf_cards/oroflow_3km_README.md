@@ -113,7 +113,7 @@ pip install git+https://github.com/Divi19/Oro_Flow.git
 import json
 from pathlib import Path
 import torch
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
 from oroflow.data.normalization import ChannelNormalizer
 from oroflow.models.stage1 import Stage1CNextUNet
 from oroflow.models.stage2 import Stage2EDM2RFUNet
@@ -122,10 +122,10 @@ from oroflow.training.stage2_trainer import ResidualNormalizer
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-repo = "Divi19/oroflow-3km"
-stage1 = Stage1CNextUNet.from_pretrained(repo, subfolder="stage1").to(device).eval()
-stage2 = Stage2EDM2RFUNet.from_pretrained(repo, subfolder="stage2").to(device).eval()
-res_norm = ResidualNormalizer.from_json(hf_hub_download(repo, "residual_stats.json"))
+model_dir = Path(snapshot_download("Divi19/oroflow-3km", allow_patterns=["stage1/*", "stage2/*", "residual_stats.json"]))
+stage1 = Stage1CNextUNet.from_pretrained(model_dir / "stage1").to(device).eval()
+stage2 = Stage2EDM2RFUNet.from_pretrained(model_dir / "stage2").to(device).eval()
+res_norm = ResidualNormalizer.from_json(model_dir / "residual_stats.json")
 
 # Load dataset target normalizer to convert back to physical K, m/s, and dBZ
 stats_path = hf_hub_download("Divi19/oroflow-era5-hrrr-3km", "norm_stats.json", repo_type="dataset")
