@@ -45,51 +45,121 @@ REGION_LABELS = {
 }
 
 SEASON_SHARDS = {
-    "July 2025 — Summer Storms": "test/test_2025_07.npz",
-    "Jan 2025 — Winter Fronts": "test/test_2025_01.npz",
-    "Apr 2025 — Spring Storms": "test/test_2025_04.npz",
-    "Oct 2025 — Fall Weather": "test/test_2025_10.npz",
+    "July 2025 — Summer": "test/test_2025_07.npz",
+    "Jan 2025 — Winter": "test/test_2025_01.npz",
+    "Apr 2025 — Spring": "test/test_2025_04.npz",
+    "Oct 2025 — Fall": "test/test_2025_10.npz",
 }
 
 TERRAIN_SCALE = np.array([2000.0, 1000.0, 100.0, 100.0, 500.0, 1.0], dtype=np.float32)[:, None, None]
 
 CUSTOM_CSS = """
-.gradio-container { max-width: 1280px !important; margin: 0 auto !important; }
-.hero-box {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-    border: 1px solid #334155;
-    border-radius: 14px;
-    padding: 18px 22px;
-    margin-bottom: 14px;
+.gradio-container {
+    max-width: 1260px !important;
+    margin: 0 auto !important;
+    padding-top: 12px !important;
+    overflow-x: hidden !important;
 }
-.hero-box h1 { margin: 0 0 6px 0; font-size: 1.75rem; color: #f8fafc; }
-.hero-box p { margin: 4px 0; color: #cbd5e1; font-size: 0.96rem; }
-.step-strip {
+.of-header {
     display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
+    border-bottom: 1px solid #1f2937;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
 }
-.step-pill {
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #e0f2fe;
-    border-radius: 999px;
-    padding: 5px 13px;
-    font-size: 0.85rem;
+.of-title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    color: #f9fafb;
+}
+.of-sub {
+    margin: 4px 0 0 0;
+    font-size: 0.92rem;
+    color: #9ca3af;
+}
+.of-links {
+    display: flex;
+    gap: 14px;
+    font-size: 0.86rem;
+    font-weight: 500;
+}
+.of-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+}
+.of-links a:hover {
+    color: #f8fafc;
+    border-bottom-color: #38bdf8;
+}
+.of-preset-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+    margin: 0 0 6px 0;
     font-weight: 600;
 }
-.kpi-card {
-    background: #0f172a;
-    border: 1px solid #334155;
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 10px;
+.of-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
 }
-.section-hdr {
-    margin: 10px 0 4px 0 !important;
-    font-size: 1.02rem !important;
-    font-weight: 700 !important;
+.of-kpi {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 8px;
+    padding: 11px 14px;
+}
+.of-kpi-k {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #9ca3af;
+    margin-bottom: 4px;
+}
+.of-kpi-v {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #f9fafb;
+}
+.of-kpi-d {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+.of-kpi-good {
+    color: #34d399;
+    font-weight: 600;
+}
+.of-empty {
+    background: #111827;
+    border: 1px dashed #374151;
+    border-radius: 10px;
+    padding: 36px 24px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 0.94rem;
+}
+.of-empty strong { color: #e5e7eb; }
+.of-sec-title {
+    font-size: 0.82rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    color: #9ca3af !important;
+    margin: 12px 0 4px 0 !important;
+    font-weight: 600 !important;
+}
+@media (max-width: 720px) {
+    .of-kpi-grid { grid-template-columns: 1fr; }
 }
 """
 
@@ -153,7 +223,6 @@ def _load_shard(rel_path: str) -> dict[str, np.ndarray]:
 
 
 def _pick_strongest_storm_idx(region_label: str, season_label: str) -> int:
-    """Return the timestamp index with the strongest radar reflectivity in the chosen month/region."""
     region = REGION_LABELS[region_label]
     shard = _load_shard(SEASON_SHARDS[season_label])
     refc = shard[f"{region}_hrrr"][:, 3].astype(np.float32)
@@ -162,7 +231,6 @@ def _pick_strongest_storm_idx(region_label: str, season_label: str) -> int:
 
 
 def _extract_variable(arr_mchw: np.ndarray, variable: str) -> tuple[np.ndarray, str, str]:
-    """Convert (..., 4, H, W) physical array to requested display variable, unit, and cmap."""
     if variable == "Temperature (°C)":
         return arr_mchw[..., 0, :, :] - 273.15, "°C", "coolwarm"
     if variable == "Wind Speed (mph)":
@@ -189,7 +257,7 @@ def run_downscaling(
     time_idx: int,
     seed: int,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], str]:
-    """Run OroFlow 25 km -> 3 km downscaling and render clean comparison + terrain/uncertainty images."""
+    """Run OroFlow 25 km -> 3 km downscaling and render editorial scientific figures."""
     assets = _load_assets()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     region = REGION_LABELS[region_label]
@@ -274,79 +342,100 @@ def run_downscaling(
     else:
         vmin, vmax = float(np.percentile(gt_v, 2)), float(np.percentile(gt_v, 98))
 
-    # Figure 1: Main 4-panel comparison (dark theme, zero text clipping)
-    fig1, axes1 = plt.subplots(1, 4, figsize=(16.8, 4.3), facecolor="#0b1120")
-    fig1.subplots_adjust(wspace=0.06, top=0.84, bottom=0.04, left=0.01, right=0.92)
+    # Figure 1: Main 4-panel comparison
+    fig1, axes1 = plt.subplots(1, 4, figsize=(16.8, 4.2), facecolor="#090d16")
+    fig1.subplots_adjust(wspace=0.05, top=0.83, bottom=0.03, left=0.01, right=0.925)
     panels = [
-        ("Blurry 25 km Input (ERA5)", era5_v),
-        ("OroFlow-3km (1 Scenario)", ens_v[0]),
-        (f"OroFlow-3km ({M}-Scenario Avg)", mean_v),
-        ("Real 3 km Truth (NOAA HRRR)", gt_v),
+        ("25 km Input (ERA5)", era5_v),
+        ("OroFlow-3km (Sample 1)", ens_v[0]),
+        (f"OroFlow-3km ({M}-Sample Mean)", mean_v),
+        ("3 km Ground Truth (HRRR)", gt_v),
     ]
     for ax, (title, arr) in zip(axes1, panels):
         im = ax.imshow(arr, origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
-        ax.set_title(title, fontsize=11.5, fontweight="bold", color="#f8fafc", pad=8)
-        ax.axis("off")
+        ax.set_title(title, fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
+        for spine in ax.spines.values():
+            spine.set_edgecolor("#1f2937")
+            spine.set_linewidth(0.8)
+        ax.set_xticks([])
+        ax.set_yticks([])
     fig1.suptitle(
-        f"{region_label}   •   {dt.strftime('%Y-%m-%d %H:%M UTC')}   •   {variable}",
-        fontsize=13,
-        fontweight="bold",
-        color="#38bdf8",
-        y=0.97,
+        f"{region_label}   /   {dt.strftime('%Y-%m-%d %H:%M UTC')}   /   {variable}",
+        fontsize=11.5,
+        fontweight="semibold",
+        color="#9ca3af",
+        y=0.96,
     )
-    cax1 = fig1.add_axes([0.935, 0.08, 0.013, 0.72])
+    cax1 = fig1.add_axes([0.938, 0.06, 0.012, 0.73])
     cbar1 = fig1.colorbar(im, cax=cax1)
-    cbar1.set_label(unit, color="#e2e8f0", fontsize=10, fontweight="bold")
-    cbar1.ax.yaxis.set_tick_params(color="#cbd5e1", labelcolor="#cbd5e1", labelsize=9)
+    cbar1.outline.set_edgecolor("#1f2937")
+    cbar1.set_label(unit, color="#9ca3af", fontsize=9.5)
+    cbar1.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8.5)
     img1 = _fig_to_pil(fig1)
 
-    # Figure 2: 3 km Terrain Map + 2 Distinct Scenarios + Uncertainty Spread
-    fig2, axes2 = plt.subplots(1, 4, figsize=(16.8, 4.1), facecolor="#0b1120")
-    fig2.subplots_adjust(wspace=0.14, top=0.86, bottom=0.05, left=0.01, right=0.96)
+    # Figure 2: 3 km Terrain + 2 Scenarios + Uncertainty Spread
+    fig2, axes2 = plt.subplots(1, 4, figsize=(16.8, 4.0), facecolor="#090d16")
+    fig2.subplots_adjust(wspace=0.14, top=0.86, bottom=0.04, left=0.01, right=0.96)
 
     im_t = axes2[0].imshow(elev_m, origin="lower", cmap="terrain")
-    axes2[0].set_title("3 km Terrain Map (Input)", fontsize=11, fontweight="bold", color="#f8fafc", pad=7)
-    axes2[0].axis("off")
+    axes2[0].set_title("3 km Elevation Map", fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
     cb_t = fig2.colorbar(im_t, ax=axes2[0], fraction=0.046, pad=0.03)
-    cb_t.set_label("Elev (m)", color="#cbd5e1", fontsize=8.5)
-    cb_t.ax.yaxis.set_tick_params(color="#cbd5e1", labelcolor="#cbd5e1", labelsize=8)
+    cb_t.outline.set_edgecolor("#1f2937")
+    cb_t.set_label("m", color="#9ca3af", fontsize=8.5)
+    cb_t.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8)
 
     for col, m_idx in enumerate([0, min(1, M - 1)], start=1):
         axes2[col].imshow(ens_v[m_idx], origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
-        axes2[col].set_title(f"Possible Scenario #{m_idx + 1}", fontsize=11, color="#e2e8f0", pad=7)
-        axes2[col].axis("off")
+        axes2[col].set_title(f"Ensemble Member #{m_idx + 1}", fontsize=10.5, color="#cbd5e1", pad=7)
 
     im_sp = axes2[3].imshow(spread_v, origin="lower", cmap="magma")
-    axes2[3].set_title(f"Forecast Uncertainty ({M} Runs)", fontsize=11, fontweight="bold", color="#f8fafc", pad=7)
-    axes2[3].axis("off")
+    axes2[3].set_title(f"Ensemble Spread ({M} Runs)", fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
     cb_s = fig2.colorbar(im_sp, ax=axes2[3], fraction=0.046, pad=0.03)
-    cb_s.set_label(f"Spread ({unit})", color="#cbd5e1", fontsize=8.5)
-    cb_s.ax.yaxis.set_tick_params(color="#cbd5e1", labelcolor="#cbd5e1", labelsize=8)
+    cb_s.outline.set_edgecolor("#1f2937")
+    cb_s.set_label(unit, color="#9ca3af", fontsize=8.5)
+    cb_s.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8)
+
+    for ax in axes2:
+        for spine in ax.spines.values():
+            spine.set_edgecolor("#1f2937")
+            spine.set_linewidth(0.8)
+        ax.set_xticks([])
+        ax.set_yticks([])
     img2 = _fig_to_pil(fig2)
 
     rmse_era5 = float(np.sqrt(np.mean((era5_v - gt_v) ** 2)))
     rmse_oro = float(np.sqrt(np.mean((mean_v - gt_v) ** 2)))
     imp_pct = (1.0 - rmse_oro / max(rmse_era5, 1e-6)) * 100.0
     max_elev = float(np.max(elev_m))
+    hw_short = hw.replace("NVIDIA ", "").replace(" Server Edition", "")
 
     if variable == "Storm Radar (dBZ)":
-        acc_str = (
-            f"25 km ERA5 has no storm radar — OroFlow synthesized 3 km radar cells "
-            f"(RMSE <code>{rmse_oro:.1f} dBZ</code>, peak truth <code>{float(np.max(gt_v)):.0f} dBZ</code>)"
-        )
+        acc_val = f"{rmse_oro:.1f} dBZ"
+        acc_sub = f"Synthesized from 25 km ERA5 (truth peak {float(np.max(gt_v)):.0f} dBZ)"
     else:
-        acc_str = (
-            f"<code>{rmse_era5:.2f} {unit}</code> (blurry 25 km) &rarr; <strong><code>{rmse_oro:.2f} {unit}</code></strong> (OroFlow 3 km) &mdash; "
-            f"<strong style='color:#34d399;'>{imp_pct:+.1f}% error reduction</strong>"
+        acc_val = f"{rmse_oro:.2f} {unit}"
+        acc_sub = (
+            f"vs. {rmse_era5:.2f} {unit} ERA5 &nbsp;·&nbsp; "
+            f"<span class='of-kpi-good'>{imp_pct:+.1f}% error</span>"
         )
 
     summary = (
-        f"<div class='kpi-card'>"
-        f"<strong>Live ZeroGPU Run</strong> ({hw} &nbsp;•&nbsp; {dt.strftime('%Y-%m-%d %H:%M UTC')})<br/>"
-        f"⚡ <strong>Speed:</strong> <code>{ms_per_member:.1f} ms / scenario</code> ({elapsed_ms:.0f} ms total for {M} scenarios)<br/>"
-        f"🎯 <strong>Accuracy:</strong> {acc_str}<br/>"
-        f"🗺️ <strong>Uncertainty:</strong> Avg spread <code>{float(np.mean(spread_v)):.2f} {unit}</code> "
-        f"(brighter = higher storm/mountain uncertainty; peak elevation <code>{max_elev:.0f} m</code>)"
+        f"<div class='of-kpi-grid'>"
+        f"  <div class='of-kpi'>"
+        f"    <div class='of-kpi-k'>Latency ({hw_short})</div>"
+        f"    <div class='of-kpi-v'>{ms_per_member:.1f} ms / member</div>"
+        f"    <div class='of-kpi-d'>{elapsed_ms:.0f} ms total for {M} scenarios · {dt.strftime('%Y-%m-%d %H:%MZ')}</div>"
+        f"  </div>"
+        f"  <div class='of-kpi'>"
+        f"    <div class='of-kpi-k'>3 km Error (RMSE)</div>"
+        f"    <div class='of-kpi-v'>{acc_val}</div>"
+        f"    <div class='of-kpi-d'>{acc_sub}</div>"
+        f"  </div>"
+        f"  <div class='of-kpi'>"
+        f"    <div class='of-kpi-k'>Ensemble Spread</div>"
+        f"    <div class='of-kpi-v'>{float(np.mean(spread_v)):.2f} {unit}</div>"
+        f"    <div class='of-kpi-d'>{M} scenarios · max elevation {max_elev:.0f} m</div>"
+        f"  </div>"
         f"</div>"
     )
     return (
@@ -358,6 +447,20 @@ def run_downscaling(
     )
 
 
+def _run_preset(
+    region_label: str,
+    season_label: str,
+    variable: str,
+    sampler_mode: str,
+    time_idx: int,
+    seed: int,
+):
+    h1, i1, h2, i2, summary = run_downscaling(
+        region_label, season_label, variable, sampler_mode, 8, time_idx, seed
+    )
+    return region_label, season_label, variable, sampler_mode, 8, time_idx, seed, h1, i1, h2, i2, summary
+
+
 def _jump_and_run_storm(
     region_label: str,
     season_label: str,
@@ -365,7 +468,6 @@ def _jump_and_run_storm(
     num_members: int,
     seed: int,
 ):
-    """Find the strongest storm timestamp in this month/region and immediately run live radar downscaling."""
     storm_idx = _pick_strongest_storm_idx(region_label, season_label)
     h1, i1, h2, i2, summary = run_downscaling(
         region_label,
@@ -380,12 +482,7 @@ def _jump_and_run_storm(
 
 
 BENCHMARK_MD = """
-## Why OroFlow-3km Exists
-
-Global weather models (ERA5, ECMWF IFS, GraphCast, GenCast, AIFS) run at ~25 km spacing, smoothing mountains, coastlines, and thunderstorm cells into coarse blocks.
-**OroFlow-3km** is a lightweight (**73.3M**), **pure-PyTorch**, Apache-2.0 terrain-aware Residual Rectified Flow model — **9.2× smaller**, **~5× lower VRAM (~2 GB)**, and **33×–64× faster per tile** than 678M CorrDiff on the same A100.
-
-## Unified 5-Model Benchmark (Unseen 2025 NOAA HRRRv4)
+### Unified 5-Model Benchmark (Unseen 2025 NOAA HRRRv4)
 
 | Model | Params | VRAM | Speed / Tile (**Lower = Better**) | In-Domain T2m RMSE (**↓**) | In-Domain CRPS (**↓**) | Unseen Cascades RMSE (**↓**) | Calibration (**1.00 = Ideal**) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -404,160 +501,154 @@ Global weather models (ERA5, ECMWF IFS, GraphCast, GenCast, AIFS) run at ~25 km 
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(
-        title="OroFlow 3km — Weather Downscaling",
-        theme=gr.themes.Base(
-            primary_hue="sky",
-            neutral_hue="slate",
-        ),
-        css=CUSTOM_CSS,
-    ) as demo:
+    theme = gr.themes.Base(
+        primary_hue="sky",
+        neutral_hue="slate",
+        font=[gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"],
+        font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "ui-monospace", "monospace"],
+    ).set(
+        body_background_fill="#090d16",
+        body_background_fill_dark="#090d16",
+        block_background_fill="#111827",
+        block_background_fill_dark="#111827",
+        block_border_color="#1f2937",
+        block_border_color_dark="#1f2937",
+        block_radius="8px",
+        button_primary_background_fill="#0284c7",
+        button_primary_background_fill_hover="#0369a1",
+        button_primary_text_color="#ffffff",
+        button_secondary_background_fill="#1f2937",
+        button_secondary_background_fill_hover="#374151",
+        button_secondary_text_color="#e5e7eb",
+    )
+
+    with gr.Blocks(title="OroFlow 3km", theme=theme, css=CUSTOM_CSS) as demo:
         gr.HTML(
             """
-            <div class="hero-box">
-              <h1>⛈️ OroFlow 3km — Physics-Aware AI Zoom-In for Weather</h1>
-              <p>
-                Give it a <strong>blurry 25 km global weather forecast</strong> + a <strong>sharp 3 km mountain &amp; coastline map</strong>,
-                and in ~1.5 seconds it generates <strong>sharp 3 km local temperature, wind, and storm radar</strong> plus multi-scenario uncertainty.
-                (73.3M pure PyTorch · 9.2× smaller &amp; 33×–64× faster than 678M CorrDiff ·
-                <a href="https://huggingface.co/Divi19/oroflow-3km" target="_blank" style="color:#38bdf8;">Model</a> ·
-                <a href="https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km" target="_blank" style="color:#38bdf8;">Dataset</a> ·
-                <a href="https://github.com/Divi19/Oro_Flow" target="_blank" style="color:#38bdf8;">GitHub</a>)
-              </p>
-              <div class="step-strip">
-                <span class="step-pill">1. Pick a US Region &amp; Season</span>
-                <span class="step-pill">2. Choose Temp, Wind, or Storm Radar</span>
-                <span class="step-pill">3. Click Generate (runs live on ZeroGPU in ~1.5s)</span>
+            <div class="of-header">
+              <div>
+                <h1 class="of-title">OroFlow 3km</h1>
+                <p class="of-sub">
+                  25 km → 3 km terrain-aware weather downscaling &amp; ensemble uncertainty · 73.3M pure PyTorch · 4–8 ODE steps
+                </p>
+              </div>
+              <div class="of-links">
+                <a href="https://huggingface.co/Divi19/oroflow-3km" target="_blank">Model Weights</a>
+                <a href="https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km" target="_blank">5-Year Dataset</a>
+                <a href="https://github.com/Divi19/Oro_Flow" target="_blank">GitHub</a>
               </div>
             </div>
             """
         )
 
         with gr.Tabs():
-            with gr.Tab("Live 3 km Weather Demo"):
+            with gr.Tab("Interactive Downscaling"):
+                gr.HTML("<div class='of-preset-label'>Quick Presets (Unseen 2025 Weather — Click to Run)</div>")
+                with gr.Row():
+                    p1_btn = gr.Button("Cascades — Zero-Shot Temp", variant="secondary", size="sm")
+                    p2_btn = gr.Button("Rockies — Winter Cold Front", variant="secondary", size="sm")
+                    p3_btn = gr.Button("Midwest — Severe Storm Radar", variant="secondary", size="sm")
+                    p4_btn = gr.Button("Gulf Coast — 10m Wind", variant="secondary", size="sm")
+
                 with gr.Row(equal_height=False):
-                    with gr.Column(scale=4, min_width=300):
+                    with gr.Column(scale=4, min_width=290):
                         region_dd = gr.Dropdown(
                             choices=list(REGION_LABELS.keys()),
                             value="Cascades (Unseen Mountains)",
-                            label="1. US Region (768 × 768 km)",
-                            info="Cascades was never seen during training (zero-shot test).",
+                            label="Region (768 × 768 km)",
+                            info="Cascades is held-out zero-shot terrain.",
                         )
                         season_dd = gr.Dropdown(
                             choices=list(SEASON_SHARDS.keys()),
-                            value="July 2025 — Summer Storms",
-                            label="2. Unseen 2025 Weather",
+                            value="July 2025 — Summer",
+                            label="2025 Test Season",
                         )
                         var_dd = gr.Radio(
                             choices=["Temperature (°C)", "Wind Speed (mph)", "Storm Radar (dBZ)"],
                             value="Temperature (°C)",
-                            label="3. What to Predict",
+                            label="Variable",
                         )
-                        run_btn = gr.Button("▶ Generate 3 km Weather Map", variant="primary", size="lg")
-                        storm_btn = gr.Button("⚡ Auto-Find & Run Strongest Storm", variant="secondary")
+                        run_btn = gr.Button("Run 3 km Downscaling", variant="primary")
+                        storm_btn = gr.Button("Find & Run Peak Storm in Month", variant="secondary")
 
-                        with gr.Accordion("⚙️ Advanced Settings", open=False):
+                        with gr.Accordion("Advanced Settings", open=False):
                             mode_dd = gr.Dropdown(
                                 choices=[
                                     "Best Calibrated (8 steps, Midpoint)",
                                     "Fastest (4 steps, Euler)",
-                                    "Stage-1 Mean Only (1 step, blurry)",
+                                    "Stage-1 Mean Only (1 step)",
                                 ],
                                 value="Best Calibrated (8 steps, Midpoint)",
-                                label="Sampler Speed vs. Calibration",
+                                label="Sampler Mode",
                             )
-                            m_sl = gr.Slider(2, 16, value=8, step=2, label="Ensemble Scenarios (M)")
+                            m_sl = gr.Slider(2, 16, value=8, step=2, label="Ensemble Members (M)")
                             time_sl = gr.Slider(0, 119, value=24, step=1, label="6-Hourly Snapshot Index")
-                            seed_num = gr.Number(value=42, precision=0, label="Random Seed")
+                            seed_num = gr.Number(value=42, precision=0, label="Seed")
 
                     with gr.Column(scale=9, min_width=520):
                         metrics_md = gr.HTML(
-                            "<div class='kpi-card'>"
-                            "👈 <strong>Ready to run live on ZeroGPU!</strong> Pick any region/weather type on the left and click "
-                            "<strong>▶ Generate 3 km Weather Map</strong> (or click one of the 1-click presets below)."
+                            "<div class='of-empty'>"
+                            "Select a <strong>Quick Preset</strong> above or click <strong>Run 3 km Downscaling</strong> "
+                            "to compare blurry 25 km ERA5 against OroFlow-3km and real 3 km NOAA HRRR truth."
                             "</div>"
                         )
                         hdr_main = gr.Markdown(
-                            "### Blurry 25 km Input → OroFlow-3km Output → Real 3 km NOAA Truth",
+                            "25 km Input vs. OroFlow-3km vs. 3 km NOAA HRRR Ground Truth",
                             visible=False,
-                            elem_classes=["section-hdr"],
+                            elem_classes=["of-sec-title"],
                         )
-                        img_main = gr.Image(
-                            show_label=False,
-                            container=False,
-                            type="pil",
-                            visible=False,
-                        )
+                        img_main = gr.Image(show_label=False, container=False, type="pil", visible=False)
                         hdr_ens = gr.Markdown(
-                            "### How It Works: 3 km Terrain Map + Realistic Scenarios + Forecast Uncertainty",
+                            "3 km Terrain Conditioning, Ensemble Diversity & Uncertainty Spread",
                             visible=False,
-                            elem_classes=["section-hdr"],
+                            elem_classes=["of-sec-title"],
                         )
-                        img_ens = gr.Image(
-                            show_label=False,
-                            container=False,
-                            type="pil",
-                            visible=False,
-                        )
+                        img_ens = gr.Image(show_label=False, container=False, type="pil", visible=False)
 
-                gr.Markdown("### ✨ One-Click Unseen 2025 Examples *(click any row to run live)*")
-                gr.Examples(
-                    examples=[
-                        [
-                            "Cascades (Unseen Mountains)",
-                            "July 2025 — Summer Storms",
-                            "Temperature (°C)",
-                            "Best Calibrated (8 steps, Midpoint)",
-                            8,
-                            24,
-                            42,
-                        ],
-                        [
-                            "Rockies (Alpine Mountains)",
-                            "Jan 2025 — Winter Fronts",
-                            "Temperature (°C)",
-                            "Best Calibrated (8 steps, Midpoint)",
-                            8,
-                            16,
-                            42,
-                        ],
-                        [
-                            "Midwest (Storm Plains)",
-                            "July 2025 — Summer Storms",
-                            "Storm Radar (dBZ)",
-                            "Fastest (4 steps, Euler)",
-                            8,
-                            45,
-                            7,
-                        ],
-                        [
-                            "Gulf Coast (Coastline)",
-                            "Apr 2025 — Spring Storms",
-                            "Wind Speed (mph)",
-                            "Best Calibrated (8 steps, Midpoint)",
-                            8,
-                            36,
-                            42,
-                        ],
-                    ],
-                    inputs=[region_dd, season_dd, var_dd, mode_dd, m_sl, time_sl, seed_num],
-                    outputs=[hdr_main, img_main, hdr_ens, img_ens, metrics_md],
-                    fn=run_downscaling,
-                    cache_examples=False,
-                )
+                all_outputs = [hdr_main, img_main, hdr_ens, img_ens, metrics_md]
+                preset_outputs = [region_dd, season_dd, var_dd, mode_dd, m_sl, time_sl, seed_num, *all_outputs]
 
                 run_btn.click(
                     fn=run_downscaling,
                     inputs=[region_dd, season_dd, var_dd, mode_dd, m_sl, time_sl, seed_num],
-                    outputs=[hdr_main, img_main, hdr_ens, img_ens, metrics_md],
+                    outputs=all_outputs,
                 )
                 storm_btn.click(
                     fn=_jump_and_run_storm,
                     inputs=[region_dd, season_dd, mode_dd, m_sl, seed_num],
-                    outputs=[time_sl, var_dd, hdr_main, img_main, hdr_ens, img_ens, metrics_md],
+                    outputs=[time_sl, var_dd, *all_outputs],
                 )
 
-            with gr.Tab("Benchmarks & Architecture"):
+                p1_btn.click(
+                    fn=lambda: _run_preset(
+                        "Cascades (Unseen Mountains)", "July 2025 — Summer", "Temperature (°C)",
+                        "Best Calibrated (8 steps, Midpoint)", 24, 42
+                    ),
+                    outputs=preset_outputs,
+                )
+                p2_btn.click(
+                    fn=lambda: _run_preset(
+                        "Rockies (Alpine Mountains)", "Jan 2025 — Winter", "Temperature (°C)",
+                        "Best Calibrated (8 steps, Midpoint)", 16, 42
+                    ),
+                    outputs=preset_outputs,
+                )
+                p3_btn.click(
+                    fn=lambda: _run_preset(
+                        "Midwest (Storm Plains)", "July 2025 — Summer", "Storm Radar (dBZ)",
+                        "Fastest (4 steps, Euler)", 45, 7
+                    ),
+                    outputs=preset_outputs,
+                )
+                p4_btn.click(
+                    fn=lambda: _run_preset(
+                        "Gulf Coast (Coastline)", "Apr 2025 — Spring", "Wind Speed (mph)",
+                        "Best Calibrated (8 steps, Midpoint)", 36, 42
+                    ),
+                    outputs=preset_outputs,
+                )
+
+            with gr.Tab("Benchmarks"):
                 gr.Markdown(BENCHMARK_MD)
     return demo
 
