@@ -1,8 +1,16 @@
-"""Interactive ZeroGPU Gradio Space for OroFlow (25 km -> 3 km Weather Downscaling)."""
+"""Interactive ZeroGPU Gradio Space for OroFlow-3km (25 km -> 3 km Weather Downscaling)."""
 
 from __future__ import annotations
 
+try:
+    import spaces  # Must be imported before torch on Hugging Face ZeroGPU
+    gpu_decorator = spaces.GPU(duration=60)
+except Exception:
+    def gpu_decorator(fn):  # type: ignore[misc]
+        return fn
+
 from datetime import datetime, timezone
+import io
 import json
 import os
 from pathlib import Path
@@ -14,6 +22,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 import torch
 from huggingface_hub import hf_hub_download
 
@@ -24,23 +33,15 @@ from oroflow.models.stage1 import Stage1CNextUNet
 from oroflow.models.stage2 import Stage2EDM2RFUNet
 from oroflow.training.stage2_trainer import ResidualNormalizer
 
-try:
-    import spaces  # Hugging Face ZeroGPU decorator
-    gpu_decorator = spaces.GPU(duration=60)
-except Exception:
-    def gpu_decorator(fn):  # type: ignore[misc]
-        return fn
-
-
 MODEL_REPO = os.environ.get("OROFLOW_MODEL_REPO", "Divi19/oroflow-3km")
 DATASET_REPO = os.environ.get("OROFLOW_DATASET_REPO", "Divi19/oroflow-era5-hrrr-3km")
 HF_TOKEN = os.environ.get("HF_TOKEN") or None
 
 REGION_LABELS = {
-    "Rockies Mountains (Trained)": "rockies",
-    "Gulf Coast (Trained)": "gulf_coast",
-    "Midwest Storms (Trained)": "midwest",
     "Cascades Mountains (Zero-Shot Unseen!)": "cascades",
+    "Rockies Mountains (Trained)": "rockies",
+    "Midwest Storms (Trained)": "midwest",
+    "Gulf Coast (Trained)": "gulf_coast",
 }
 
 SEASON_SHARDS = {
@@ -54,7 +55,7 @@ _CACHE: dict[str, Any] = {}
 
 
 def _load_assets() -> dict[str, Any]:
-    """Lazily download and cache models, normalizers, and static terrain."""
+    """Download and cache models, normalizers, and static terrain on CPU (ZeroGPU-safe)."""
     if "loaded" in _CACHE:
         return _CACHE
 
@@ -110,6 +111,14 @@ def _extract_variable(arr_mchw: np.ndarray, variable: str) -> tuple[np.ndarray, 
     return np.clip(arr_mchw[..., 3, :, :], 0.0, 75.0), "dBZ", "turbo"
 
 
+def _fig_to_pil(fig: plt.Figure) -> Image.Image:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", bbox_inches="tight", dpi=140)
+    plt.close(fig)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
 @gpu_decorator
 def run_downscaling(
     region_label: str,
@@ -119,8 +128,8 @@ def run_downscaling(
     sampler_mode: str,
     num_members: int,
     seed: int,
-) -> tuple[plt.Figure, plt.Figure, str]:
-    """Run OroFlow 25 km -> 3 km downscaling and render comparison + ensemble spread figures."""
+) -> tuple[Image.Image, Image.Image, str]:
+    """Run OroFlow 25 km -> 3 km downscaling and render comparison + ensemble spread images."""
     assets = _load_assets()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     region = REGION_LABELS[region_label]
@@ -138,47 +147,59 @@ def run_downscaling(
     solar = compute_solar_features(assets["lats"][region], assets["lons"][region], dt)
     static_hr = np.concatenate([assets["terrain"][region], solar], axis=0).astype(np.float32)
 
-    era5_t = torch.from_numpy(era5_n).unsqueeze(0).to(device)
-    static_t = torch.from_numpy(static_hr).unsqueeze(0).to(device)
-
-    stage1 = assets["stage1"].to(device)
-    stage2 = assets["stage2"].to(device)
+    stage1 = assets["stage1"]
+    stage2 = assets["stage2"]
     res_norm: ResidualNormalizer = assets["res_norm"]
-
     M = int(np.clip(num_members, 2, 16))
-    torch.manual_seed(int(seed))
-    if device.type == "cuda":
-        torch.cuda.manual_seed_all(int(seed))
-        torch.cuda.synchronize()
-    t0 = time.monotonic()
 
-    amp_ctx = (
-        torch.amp.autocast("cuda", dtype=torch.bfloat16)
-        if device.type == "cuda"
-        else torch.amp.autocast("cpu", enabled=False)
-    )
-    with torch.inference_mode(), amp_ctx:
-        mu_hat = stage1(era5_t, static_t).float()
-        if sampler_mode.startswith("Stage-1"):
-            ens_norm = mu_hat.expand(M, -1, -1, -1)
-        else:
-            method = "euler" if "4 steps" in sampler_mode else "midpoint"
-            r_unit = sample_rectified_flow(
-                stage2,
-                mu_hat.expand(M, -1, -1, -1),
-                era5_t.expand(M, -1, -1, -1),
-                static_t.expand(M, -1, -1, -1),
-                num_steps=4,
-                method=method,
-            )
-            ens_norm = mu_hat + res_norm.denormalize(r_unit)
+    try:
+        era5_t = torch.from_numpy(era5_n).unsqueeze(0).to(device)
+        static_t = torch.from_numpy(static_hr).unsqueeze(0).to(device)
+        stage1.to(device)
+        stage2.to(device)
 
-    if device.type == "cuda":
-        torch.cuda.synchronize()
-    elapsed_ms = (time.monotonic() - t0) * 1000.0
+        torch.manual_seed(int(seed))
+        if device.type == "cuda":
+            torch.cuda.manual_seed_all(int(seed))
+            torch.cuda.synchronize()
+        t0 = time.monotonic()
+
+        amp_ctx = (
+            torch.amp.autocast("cuda", dtype=torch.bfloat16)
+            if device.type == "cuda"
+            else torch.amp.autocast("cpu", enabled=False)
+        )
+        with torch.inference_mode(), amp_ctx:
+            mu_hat = stage1(era5_t, static_t).float()
+            if sampler_mode.startswith("Stage-1"):
+                ens_norm = mu_hat.expand(M, -1, -1, -1)
+            else:
+                method = "euler" if "4 steps" in sampler_mode else "midpoint"
+                r_unit = sample_rectified_flow(
+                    stage2,
+                    mu_hat.expand(M, -1, -1, -1),
+                    era5_t.expand(M, -1, -1, -1),
+                    static_t.expand(M, -1, -1, -1),
+                    num_steps=4,
+                    method=method,
+                )
+                ens_norm = mu_hat + res_norm.denormalize(r_unit)
+
+        if device.type == "cuda":
+            torch.cuda.synchronize()
+        elapsed_ms = (time.monotonic() - t0) * 1000.0
+        hw = torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU"
+        ens_cpu = ens_norm.cpu().numpy()
+    finally:
+        # Always return cached models to CPU so ZeroGPU context transitions stay clean
+        stage1.to("cpu")
+        stage2.to("cpu")
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
     ms_per_member = elapsed_ms / (1 if sampler_mode.startswith("Stage-1") else M)
+    ens_phys = assets["target_norm"].inverse_transform(ens_cpu)
 
-    ens_phys = assets["target_norm"].inverse_transform(ens_norm.cpu().numpy())
     era5_proxy = np.zeros_like(hrrr_raw)
     era5_proxy[0], era5_proxy[1], era5_proxy[2] = era5_raw[0], era5_raw[2], era5_raw[3]
 
@@ -194,11 +215,11 @@ def run_downscaling(
         vmin, vmax = float(np.percentile(gt_v, 2)), float(np.percentile(gt_v, 98))
 
     # Figure 1: 4-panel comparison
-    fig1, axes1 = plt.subplots(1, 4, figsize=(16.5, 4.2), dpi=135)
+    fig1, axes1 = plt.subplots(1, 4, figsize=(16.5, 4.2))
     panels = [
         ("Blurry 25 km ERA5 (Input)", era5_v),
-        (f"OroFlow v2 (Scenario #1)", ens_v[0]),
-        (f"OroFlow v2 ({M}-Scenario Mean)", mean_v),
+        ("OroFlow-3km (Scenario #1)", ens_v[0]),
+        (f"OroFlow-3km ({M}-Scenario Mean)", mean_v),
         ("Actual 3 km HRRR Truth", gt_v),
     ]
     for ax, (title, arr) in zip(axes1, panels):
@@ -212,12 +233,13 @@ def run_downscaling(
     )
     cbar1 = fig1.colorbar(im, ax=axes1.ravel().tolist(), shrink=0.82, pad=0.015)
     cbar1.set_label(unit)
+    img1 = _fig_to_pil(fig1)
 
-    # Figure 2: Ensemble diversity + uncertainty map
-    fig2, axes2 = plt.subplots(1, 4, figsize=(16.5, 4.0), dpi=135)
+    # Figure 2: Ensemble diversity + uncertainty spread map
+    fig2, axes2 = plt.subplots(1, 4, figsize=(16.5, 4.0))
     show_members = [0, min(1, M - 1), min(2, M - 1)]
     for col, m_idx in enumerate(show_members):
-        im_m = axes2[col].imshow(ens_v[m_idx], origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
+        axes2[col].imshow(ens_v[m_idx], origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
         axes2[col].set_title(f"Realistic Scenario #{m_idx + 1}", fontsize=11)
         axes2[col].axis("off")
     im_sp = axes2[3].imshow(spread_v, origin="lower", cmap="magma")
@@ -225,75 +247,157 @@ def run_downscaling(
     axes2[3].axis("off")
     fig2.colorbar(im_sp, ax=axes2[3], fraction=0.046, pad=0.03, label=f"Std ({unit})")
     fig2.tight_layout()
+    img2 = _fig_to_pil(fig2)
 
     rmse_era5 = float(np.sqrt(np.mean((era5_v - gt_v) ** 2)))
     rmse_oro = float(np.sqrt(np.mean((mean_v - gt_v) ** 2)))
     imp_pct = (1.0 - rmse_oro / max(rmse_era5, 1e-6)) * 100.0
-    hw = torch.cuda.get_device_name(0) if device.type == "cuda" else "CPU"
+
+    radar_note = (
+        " *(25 km ERA5 has no radar input — OroFlow synthesizes 3 km storm structure directly from synoptic state & terrain)*"
+        if variable == "Storm Radar (dBZ)"
+        else f" (**{imp_pct:+.1f}%** error reduction)"
+    )
 
     summary = (
-        f"### Live Run Metrics ({hw})\n"
+        f"### Live ZeroGPU Run Metrics (`{hw}`)\n"
         f"- **Inference Speed:** `{ms_per_member:.1f} ms / scenario` (`{elapsed_ms:.0f} ms` total for `{M}` scenarios)\n"
-        f"- **Blurry 25 km ERA5 Error:** `{rmse_era5:.2f} {unit}` → **OroFlow v2 Error:** **`{rmse_oro:.2f} {unit}`** "
-        f"(**{imp_pct:+.1f}%** error reduction)\n"
-        f"- **Average Ensemble Uncertainty Spread:** `{float(np.mean(spread_v)):.2f} {unit}`"
+        f"- **Blurry 25 km ERA5 Error:** `{rmse_era5:.2f} {unit}` → **OroFlow-3km Error:** **`{rmse_oro:.2f} {unit}`**{radar_note}\n"
+        f"- **Mean Ensemble Uncertainty Spread:** `{float(np.mean(spread_v)):.2f} {unit}`"
     )
-    return fig1, fig2, summary
+    return img1, img2, summary
+
+
+BENCHMARK_MD = """
+## Unified 5-Model Benchmark (Unseen 2025 NOAA HRRRv4)
+
+| Model | Params | VRAM | Speed / Tile (**Lower = Better**) | In-Domain T2m RMSE (**↓**) | In-Domain CRPS (**↓**) | Unseen Cascades RMSE (**↓**) | Calibration (**1.00 = Ideal**) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ERA5 Bilinear (25 km input) | 0M | — | 0.5 ms (A100) | 1.72 °C | 1.31 °C | 2.41 °C | — |
+| NVIDIA `corrdiff-era5-hrrr` *(99 vars)* | 678M | 10.4 GB | 2,609 ms (A100) | 2.49 °C | 1.31 °C | 3.03 °C | — |
+| CorrDiff-EDM (7 steps, fast) | 73.3M | ~2 GB | 493 ms (T4) | 2.01 °C *(collapses)* | 1.07 °C | 2.33 °C | 1.72 |
+| CorrDiff-EDM (35 steps, matched) | 73.3M | ~2 GB | 2,729 ms (T4) | 1.52 °C | 0.82 °C | 1.76 °C | 0.77 |
+| OroFlow Stage-1 *(1-step mean)* | **28.4M** | **<1 GB** | **16–29 ms (A100)** | **1.27 °C** | 0.98 °C | 1.75 °C | — |
+| **OroFlow-3km (4 steps, Euler)** | **73.3M** | **~2 GB** | **41 ms (A100)** | **1.30 °C** | **0.72 °C** | **1.66 °C** *(−31%)* | 0.78 |
+| **OroFlow-3km (8 steps, Midpoint)** | **73.3M** | **~2 GB** | **80 ms (A100)** | **1.31 °C** | **0.71 °C** | **1.68 °C** | **0.99–1.05** |
+
+- **Model Weights:** [Divi19/oroflow-3km](https://huggingface.co/Divi19/oroflow-3km) (Apache-2.0)
+- **5-Year Paired Dataset (2021–2025):** [Divi19/oroflow-era5-hrrr-3km](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km)
+- **Source Code:** [github.com/Divi19/Oro_Flow](https://github.com/Divi19/Oro_Flow)
+"""
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="OroFlow — 25 km to 3 km Weather Downscaling", theme=gr.themes.Soft()) as demo:
+    with gr.Blocks(title="OroFlow 3km — Weather Downscaling", theme=gr.themes.Soft()) as demo:
         gr.Markdown(
             """
-            # OroFlow: Fast 25 km → 3 km Physics-Aware Weather Downscaling
-            **73.3M pure-PyTorch Rectified Flow** — 9× smaller and 33×–64× faster per tile than 678M CorrDiff,
-            generating calibrated multi-scenario 3 km local weather & storm radar in **4–8 ODE steps** (~2 GB VRAM).
-            Try **Cascades Mountains (Zero-Shot Unseen!)** to see generalization on a mountain range never seen during training.
+            # OroFlow 3km: Fast 25 km → 3 km Terrain-Aware Weather Downscaling
+            **73.3M pure-PyTorch Rectified Flow** — **9.2× smaller** and **33×–64× faster per tile** than 678M CorrDiff (~2 GB VRAM).
+            Generates sharp 3 km local weather & calibrated 16-scenario storm uncertainty in **4–8 ODE steps**.
+            [Model Weights](https://huggingface.co/Divi19/oroflow-3km) · [5-Year Dataset](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km) · [GitHub](https://github.com/Divi19/Oro_Flow)
             """
         )
-        with gr.Row():
-            with gr.Column(scale=1):
-                region_dd = gr.Dropdown(
-                    choices=list(REGION_LABELS.keys()),
-                    value="Cascades Mountains (Zero-Shot Unseen!)",
-                    label="US Region (768 km × 768 km)",
-                )
-                season_dd = gr.Dropdown(
-                    choices=list(SEASON_SHARDS.keys()),
-                    value="Summer 2025 (July — Severe Storms & Heat)",
-                    label="Unseen 2025 Test Season",
-                )
-                time_sl = gr.Slider(0, 119, value=24, step=1, label="2025 Snapshot Index (6-hourly)")
-                var_dd = gr.Dropdown(
-                    choices=["2m Temperature (°C)", "10m Wind Speed (mph)", "Storm Radar (dBZ)"],
-                    value="2m Temperature (°C)",
-                    label="Weather Variable",
-                )
-                mode_dd = gr.Dropdown(
-                    choices=[
-                        "OroFlow RF v2 — Best Calibrated (8 steps, Midpoint)",
-                        "OroFlow RF v2 — Fast (4 steps, Euler)",
-                        "Stage-1 v2 Mean Only (1 step, blurry)",
+        with gr.Tabs():
+            with gr.Tab("Live 3 km Weather Downscaling"):
+                with gr.Row():
+                    with gr.Column(scale=1):
+                        region_dd = gr.Dropdown(
+                            choices=list(REGION_LABELS.keys()),
+                            value="Cascades Mountains (Zero-Shot Unseen!)",
+                            label="US Region (768 km × 768 km)",
+                        )
+                        season_dd = gr.Dropdown(
+                            choices=list(SEASON_SHARDS.keys()),
+                            value="Summer 2025 (July — Severe Storms & Heat)",
+                            label="Unseen 2025 Test Season",
+                        )
+                        time_sl = gr.Slider(0, 119, value=24, step=1, label="2025 Snapshot Index (6-hourly)")
+                        var_dd = gr.Dropdown(
+                            choices=["2m Temperature (°C)", "10m Wind Speed (mph)", "Storm Radar (dBZ)"],
+                            value="2m Temperature (°C)",
+                            label="Weather Variable",
+                        )
+                        mode_dd = gr.Dropdown(
+                            choices=[
+                                "OroFlow-3km — Best Calibrated (8 steps, Midpoint)",
+                                "OroFlow-3km — Fast (4 steps, Euler)",
+                                "Stage-1 Mean Only (1 step, blurry)",
+                            ],
+                            value="OroFlow-3km — Best Calibrated (8 steps, Midpoint)",
+                            label="Sampler Mode",
+                        )
+                        m_sl = gr.Slider(2, 16, value=8, step=2, label="Ensemble Scenarios (M)")
+                        seed_num = gr.Number(value=42, precision=0, label="Random Seed")
+                        run_btn = gr.Button("Generate 3 km Weather Map", variant="primary")
+
+                    with gr.Column(scale=3):
+                        metrics_md = gr.Markdown(
+                            "Pick a preset below or click **Generate 3 km Weather Map** to run live ZeroGPU inference on unseen 2025 weather."
+                        )
+                        img_main = gr.Image(label="25 km Input vs. OroFlow-3km vs. 3 km HRRR Ground Truth", type="pil")
+                        img_ens = gr.Image(label="Ensemble Scenarios & Uncertainty Spread", type="pil")
+
+                gr.Examples(
+                    label="One-Click Unseen 2025 Presets",
+                    examples=[
+                        [
+                            "Cascades Mountains (Zero-Shot Unseen!)",
+                            "Summer 2025 (July — Severe Storms & Heat)",
+                            24,
+                            "2m Temperature (°C)",
+                            "OroFlow-3km — Best Calibrated (8 steps, Midpoint)",
+                            8,
+                            42,
+                        ],
+                        [
+                            "Rockies Mountains (Trained)",
+                            "Winter 2025 (January — Mountain Cold Fronts)",
+                            16,
+                            "2m Temperature (°C)",
+                            "OroFlow-3km — Best Calibrated (8 steps, Midpoint)",
+                            8,
+                            42,
+                        ],
+                        [
+                            "Midwest Storms (Trained)",
+                            "Summer 2025 (July — Severe Storms & Heat)",
+                            45,
+                            "Storm Radar (dBZ)",
+                            "OroFlow-3km — Fast (4 steps, Euler)",
+                            8,
+                            7,
+                        ],
+                        [
+                            "Gulf Coast (Trained)",
+                            "Summer 2025 (July — Severe Storms & Heat)",
+                            60,
+                            "10m Wind Speed (mph)",
+                            "OroFlow-3km — Best Calibrated (8 steps, Midpoint)",
+                            8,
+                            42,
+                        ],
                     ],
-                    value="OroFlow RF v2 — Best Calibrated (8 steps, Midpoint)",
-                    label="Sampler Mode",
+                    inputs=[region_dd, season_dd, time_sl, var_dd, mode_dd, m_sl, seed_num],
+                    outputs=[img_main, img_ens, metrics_md],
+                    fn=run_downscaling,
+                    cache_examples=False,
                 )
-                m_sl = gr.Slider(2, 16, value=8, step=2, label="Ensemble Scenarios (M)")
-                seed_num = gr.Number(value=42, precision=0, label="Random Seed")
-                run_btn = gr.Button("Generate 3 km Weather Map", variant="primary")
 
-            with gr.Column(scale=3):
-                metrics_md = gr.Markdown("Click **Generate 3 km Weather Map** to run live inference on unseen 2025 weather.")
-                plot_main = gr.Plot(label="25 km Input vs. OroFlow v2 vs. 3 km HRRR Ground Truth")
-                plot_ens = gr.Plot(label="Ensemble Scenarios & Uncertainty Spread")
+                run_btn.click(
+                    fn=run_downscaling,
+                    inputs=[region_dd, season_dd, time_sl, var_dd, mode_dd, m_sl, seed_num],
+                    outputs=[img_main, img_ens, metrics_md],
+                )
 
-        run_btn.click(
-            fn=run_downscaling,
-            inputs=[region_dd, season_dd, time_sl, var_dd, mode_dd, m_sl, seed_num],
-            outputs=[plot_main, plot_ens, metrics_md],
-        )
+            with gr.Tab("Benchmarks & Links"):
+                gr.Markdown(BENCHMARK_MD)
     return demo
 
 
 if __name__ == "__main__":
+    # Warm CPU cache at boot (ZeroGPU-safe: zero CUDA calls before @spaces.GPU)
+    try:
+        _load_assets()
+    except Exception as exc:
+        print(f"Startup asset pre-warm skipped: {exc}", flush=True)
     build_demo().launch()
