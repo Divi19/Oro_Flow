@@ -54,112 +54,132 @@ SEASON_SHARDS = {
 TERRAIN_SCALE = np.array([2000.0, 1000.0, 100.0, 100.0, 500.0, 1.0], dtype=np.float32)[:, None, None]
 
 CUSTOM_CSS = """
+::selection { background: rgba(56, 189, 248, 0.28); color: #f8fafc; }
+:focus-visible { outline: 2px solid #38bdf8 !important; outline-offset: 2px !important; }
+html, body { background: #090d16 !important; }
 .gradio-container {
-    max-width: 1260px !important;
+    max-width: 1240px !important;
     margin: 0 auto !important;
-    padding-top: 12px !important;
-    overflow-x: hidden !important;
+    padding: 16px 20px 32px !important;
+    overflow-x: clip !important;
 }
 .of-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: baseline;
     gap: 16px;
     flex-wrap: wrap;
-    border-bottom: 1px solid #1f2937;
+    border-bottom: 1px solid #1e293b;
     padding-bottom: 14px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }
 .of-title {
     margin: 0;
-    font-size: 1.55rem;
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    color: #f9fafb;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
 }
 .of-sub {
-    margin: 4px 0 0 0;
+    margin: 5px 0 0 0;
     font-size: 0.92rem;
-    color: #9ca3af;
+    color: #a8b3cf;
+    max-width: 68ch;
+    line-height: 1.45;
 }
 .of-links {
     display: flex;
-    gap: 14px;
-    font-size: 0.86rem;
+    gap: 16px;
+    font-size: 0.875rem;
     font-weight: 500;
 }
 .of-links a {
     color: #cbd5e1;
     text-decoration: none;
-    border-bottom: 1px solid transparent;
-    padding-bottom: 2px;
+    text-underline-offset: 4px;
+    transition: color 160ms ease-out;
 }
 .of-links a:hover {
     color: #f8fafc;
-    border-bottom-color: #38bdf8;
+    text-decoration: underline;
+    text-decoration-color: #38bdf8;
 }
-.of-preset-label {
+.of-sidebar {
+    background: #0d1322 !important;
+    border: 1px solid #1e293b !important;
+    border-radius: 12px !important;
+    padding: 14px !important;
+}
+.of-telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    background: #0d1322;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.of-tel-item {
+    flex: 1 1 180px;
+    padding: 12px 16px;
+    border-right: 1px solid #1e293b;
+}
+.of-tel-item:last-child { border-right: none; }
+.of-tel-label {
     font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #9ca3af;
-    margin: 0 0 6px 0;
+    color: #a8b3cf;
+    margin-bottom: 3px;
+}
+.of-tel-value {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.05rem;
     font-weight: 600;
+    color: #f8fafc;
 }
-.of-kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 14px;
-}
-.of-kpi {
-    background: #111827;
-    border: 1px solid #1f2937;
-    border-radius: 8px;
-    padding: 11px 14px;
-}
-.of-kpi-k {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #9ca3af;
-    margin-bottom: 4px;
-}
-.of-kpi-v {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 1.08rem;
-    font-weight: 600;
-    color: #f9fafb;
-}
-.of-kpi-d {
+.of-tel-meta {
     font-size: 0.8rem;
     color: #94a3b8;
     margin-top: 2px;
 }
-.of-kpi-good {
-    color: #34d399;
+.of-good { color: #34d399; font-weight: 600; }
+.of-guide {
+    background: #0d1322;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    padding: 24px 26px;
+    color: #cbd5e1;
+    line-height: 1.55;
+}
+.of-guide h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.05rem;
     font-weight: 600;
+    color: #f8fafc;
 }
-.of-empty {
-    background: #111827;
-    border: 1px dashed #374151;
-    border-radius: 10px;
-    padding: 36px 24px;
-    text-align: center;
-    color: #9ca3af;
-    font-size: 0.94rem;
+.of-guide p {
+    margin: 0 0 14px 0;
+    font-size: 0.92rem;
+    color: #a8b3cf;
+    max-width: 66ch;
 }
-.of-empty strong { color: #e5e7eb; }
-.of-sec-title {
-    font-size: 0.82rem !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    color: #9ca3af !important;
-    margin: 12px 0 4px 0 !important;
+.of-guide-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+}
+.of-guide-list li { margin-bottom: 6px; }
+.of-sec-heading {
+    margin: 18px 0 6px 0 !important;
+    font-size: 0.95rem !important;
     font-weight: 600 !important;
+    color: #e2e8f0 !important;
+    letter-spacing: -0.01em !important;
 }
-@media (max-width: 720px) {
-    .of-kpi-grid { grid-template-columns: 1fr; }
+@media (max-width: 760px) {
+    .of-tel-item { border-right: none; border-bottom: 1px solid #1e293b; }
+    .of-tel-item:last-child { border-bottom: none; }
 }
 """
 
@@ -257,7 +277,7 @@ def run_downscaling(
     time_idx: int,
     seed: int,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], str]:
-    """Run OroFlow 25 km -> 3 km downscaling and render editorial scientific figures."""
+    """Run OroFlow 25 km -> 3 km downscaling and render clean scientific figures."""
     assets = _load_assets()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     region = REGION_LABELS[region_label]
@@ -353,24 +373,24 @@ def run_downscaling(
     ]
     for ax, (title, arr) in zip(axes1, panels):
         im = ax.imshow(arr, origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
-        ax.set_title(title, fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
+        ax.set_title(title, fontsize=10.5, fontweight="semibold", color="#e2e8f0", pad=7)
         for spine in ax.spines.values():
-            spine.set_edgecolor("#1f2937")
+            spine.set_edgecolor("#1e293b")
             spine.set_linewidth(0.8)
         ax.set_xticks([])
         ax.set_yticks([])
     fig1.suptitle(
-        f"{region_label}   /   {dt.strftime('%Y-%m-%d %H:%M UTC')}   /   {variable}",
+        f"{region_label}  ·  {dt.strftime('%Y-%m-%d %H:%M UTC')}  ·  {variable}",
         fontsize=11.5,
-        fontweight="semibold",
-        color="#9ca3af",
+        fontweight="medium",
+        color="#a8b3cf",
         y=0.96,
     )
     cax1 = fig1.add_axes([0.938, 0.06, 0.012, 0.73])
     cbar1 = fig1.colorbar(im, cax=cax1)
-    cbar1.outline.set_edgecolor("#1f2937")
-    cbar1.set_label(unit, color="#9ca3af", fontsize=9.5)
-    cbar1.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8.5)
+    cbar1.outline.set_edgecolor("#1e293b")
+    cbar1.set_label(unit, color="#a8b3cf", fontsize=9.5)
+    cbar1.ax.yaxis.set_tick_params(color="#64748b", labelcolor="#a8b3cf", labelsize=8.5)
     img1 = _fig_to_pil(fig1)
 
     # Figure 2: 3 km Terrain + 2 Scenarios + Uncertainty Spread
@@ -378,26 +398,26 @@ def run_downscaling(
     fig2.subplots_adjust(wspace=0.14, top=0.86, bottom=0.04, left=0.01, right=0.96)
 
     im_t = axes2[0].imshow(elev_m, origin="lower", cmap="terrain")
-    axes2[0].set_title("3 km Elevation Map", fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
+    axes2[0].set_title("3 km Elevation Map", fontsize=10.5, fontweight="semibold", color="#e2e8f0", pad=7)
     cb_t = fig2.colorbar(im_t, ax=axes2[0], fraction=0.046, pad=0.03)
-    cb_t.outline.set_edgecolor("#1f2937")
-    cb_t.set_label("m", color="#9ca3af", fontsize=8.5)
-    cb_t.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8)
+    cb_t.outline.set_edgecolor("#1e293b")
+    cb_t.set_label("m", color="#a8b3cf", fontsize=8.5)
+    cb_t.ax.yaxis.set_tick_params(color="#64748b", labelcolor="#a8b3cf", labelsize=8)
 
     for col, m_idx in enumerate([0, min(1, M - 1)], start=1):
         axes2[col].imshow(ens_v[m_idx], origin="lower", cmap=cmap, vmin=vmin, vmax=vmax)
-        axes2[col].set_title(f"Ensemble Member #{m_idx + 1}", fontsize=10.5, color="#cbd5e1", pad=7)
+        axes2[col].set_title(f"Ensemble Member {m_idx + 1}", fontsize=10.5, color="#cbd5e1", pad=7)
 
     im_sp = axes2[3].imshow(spread_v, origin="lower", cmap="magma")
-    axes2[3].set_title(f"Ensemble Spread ({M} Runs)", fontsize=10.5, fontweight="semibold", color="#e5e7eb", pad=7)
+    axes2[3].set_title(f"Ensemble Spread ({M} Runs)", fontsize=10.5, fontweight="semibold", color="#e2e8f0", pad=7)
     cb_s = fig2.colorbar(im_sp, ax=axes2[3], fraction=0.046, pad=0.03)
-    cb_s.outline.set_edgecolor("#1f2937")
-    cb_s.set_label(unit, color="#9ca3af", fontsize=8.5)
-    cb_s.ax.yaxis.set_tick_params(color="#6b7280", labelcolor="#9ca3af", labelsize=8)
+    cb_s.outline.set_edgecolor("#1e293b")
+    cb_s.set_label(unit, color="#a8b3cf", fontsize=8.5)
+    cb_s.ax.yaxis.set_tick_params(color="#64748b", labelcolor="#a8b3cf", labelsize=8)
 
     for ax in axes2:
         for spine in ax.spines.values():
-            spine.set_edgecolor("#1f2937")
+            spine.set_edgecolor("#1e293b")
             spine.set_linewidth(0.8)
         ax.set_xticks([])
         ax.set_yticks([])
@@ -414,27 +434,29 @@ def run_downscaling(
         acc_sub = f"Synthesized from 25 km ERA5 (truth peak {float(np.max(gt_v)):.0f} dBZ)"
     else:
         acc_val = f"{rmse_oro:.2f} {unit}"
-        acc_sub = (
-            f"vs. {rmse_era5:.2f} {unit} ERA5 &nbsp;·&nbsp; "
-            f"<span class='of-kpi-good'>{imp_pct:+.1f}% error</span>"
+        delta_txt = (
+            f"<span class='of-good'>{imp_pct:.1f}% less error</span>"
+            if imp_pct >= 0.0
+            else f"{abs(imp_pct):.1f}% more error"
         )
+        acc_sub = f"vs. {rmse_era5:.2f} {unit} ERA5 · {delta_txt}"
 
     summary = (
-        f"<div class='of-kpi-grid'>"
-        f"  <div class='of-kpi'>"
-        f"    <div class='of-kpi-k'>Latency ({hw_short})</div>"
-        f"    <div class='of-kpi-v'>{ms_per_member:.1f} ms / member</div>"
-        f"    <div class='of-kpi-d'>{elapsed_ms:.0f} ms total for {M} scenarios · {dt.strftime('%Y-%m-%d %H:%MZ')}</div>"
+        f"<div class='of-telemetry'>"
+        f"  <div class='of-tel-item'>"
+        f"    <div class='of-tel-label'>Inference Latency ({hw_short})</div>"
+        f"    <div class='of-tel-value'>{ms_per_member:.1f} ms / member</div>"
+        f"    <div class='of-tel-meta'>{elapsed_ms:.0f} ms total ({M} runs) · {dt.strftime('%Y-%m-%d %H:%MZ')}</div>"
         f"  </div>"
-        f"  <div class='of-kpi'>"
-        f"    <div class='of-kpi-k'>3 km Error (RMSE)</div>"
-        f"    <div class='of-kpi-v'>{acc_val}</div>"
-        f"    <div class='of-kpi-d'>{acc_sub}</div>"
+        f"  <div class='of-tel-item'>"
+        f"    <div class='of-tel-label'>3 km Error (RMSE)</div>"
+        f"    <div class='of-tel-value'>{acc_val}</div>"
+        f"    <div class='of-tel-meta'>{acc_sub}</div>"
         f"  </div>"
-        f"  <div class='of-kpi'>"
-        f"    <div class='of-kpi-k'>Ensemble Spread</div>"
-        f"    <div class='of-kpi-v'>{float(np.mean(spread_v)):.2f} {unit}</div>"
-        f"    <div class='of-kpi-d'>{M} scenarios · max elevation {max_elev:.0f} m</div>"
+        f"  <div class='of-tel-item'>"
+        f"    <div class='of-tel-label'>Ensemble Uncertainty Spread</div>"
+        f"    <div class='of-tel-value'>{float(np.mean(spread_v)):.2f} {unit}</div>"
+        f"    <div class='of-tel-meta'>{M} scenarios · peak elevation {max_elev:.0f} m</div>"
         f"  </div>"
         f"</div>"
     )
@@ -509,17 +531,17 @@ def build_demo() -> gr.Blocks:
     ).set(
         body_background_fill="#090d16",
         body_background_fill_dark="#090d16",
-        block_background_fill="#111827",
-        block_background_fill_dark="#111827",
-        block_border_color="#1f2937",
-        block_border_color_dark="#1f2937",
-        block_radius="8px",
+        block_background_fill="#0d1322",
+        block_background_fill_dark="#0d1322",
+        block_border_color="#1e293b",
+        block_border_color_dark="#1e293b",
+        block_radius="12px",
         button_primary_background_fill="#0284c7",
         button_primary_background_fill_hover="#0369a1",
         button_primary_text_color="#ffffff",
-        button_secondary_background_fill="#1f2937",
-        button_secondary_background_fill_hover="#374151",
-        button_secondary_text_color="#e5e7eb",
+        button_secondary_background_fill="#162033",
+        button_secondary_background_fill_hover="#1e293b",
+        button_secondary_text_color="#e2e8f0",
     )
 
     with gr.Blocks(title="OroFlow 3km", theme=theme, css=CUSTOM_CSS) as demo:
@@ -529,7 +551,7 @@ def build_demo() -> gr.Blocks:
               <div>
                 <h1 class="of-title">OroFlow 3km</h1>
                 <p class="of-sub">
-                  25 km → 3 km terrain-aware weather downscaling &amp; ensemble uncertainty · 73.3M pure PyTorch · 4–8 ODE steps
+                  Physics-aware 25 km → 3 km weather downscaling and ensemble uncertainty · 73.3M pure PyTorch · 4–8 ODE steps
                 </p>
               </div>
               <div class="of-links">
@@ -543,15 +565,14 @@ def build_demo() -> gr.Blocks:
 
         with gr.Tabs():
             with gr.Tab("Interactive Downscaling"):
-                gr.HTML("<div class='of-preset-label'>Quick Presets (Unseen 2025 Weather — Click to Run)</div>")
                 with gr.Row():
-                    p1_btn = gr.Button("Cascades — Zero-Shot Temp", variant="secondary", size="sm")
-                    p2_btn = gr.Button("Rockies — Winter Cold Front", variant="secondary", size="sm")
-                    p3_btn = gr.Button("Midwest — Severe Storm Radar", variant="secondary", size="sm")
-                    p4_btn = gr.Button("Gulf Coast — 10m Wind", variant="secondary", size="sm")
+                    p1_btn = gr.Button("Preset: Cascades Zero-Shot Temp", variant="secondary", size="sm")
+                    p2_btn = gr.Button("Preset: Rockies Winter Front", variant="secondary", size="sm")
+                    p3_btn = gr.Button("Preset: Midwest Storm Radar", variant="secondary", size="sm")
+                    p4_btn = gr.Button("Preset: Gulf Coast Wind", variant="secondary", size="sm")
 
                 with gr.Row(equal_height=False):
-                    with gr.Column(scale=4, min_width=290):
+                    with gr.Column(scale=4, min_width=290, elem_classes=["of-sidebar"]):
                         region_dd = gr.Dropdown(
                             choices=list(REGION_LABELS.keys()),
                             value="Cascades (Unseen Mountains)",
@@ -587,21 +608,31 @@ def build_demo() -> gr.Blocks:
 
                     with gr.Column(scale=9, min_width=520):
                         metrics_md = gr.HTML(
-                            "<div class='of-empty'>"
-                            "Select a <strong>Quick Preset</strong> above or click <strong>Run 3 km Downscaling</strong> "
-                            "to compare blurry 25 km ERA5 against OroFlow-3km and real 3 km NOAA HRRR truth."
-                            "</div>"
+                            """
+                            <div class="of-guide">
+                              <h3>How to test OroFlow 3km live</h3>
+                              <p>
+                                Pick any preset button above or choose a region, 2025 season, and variable on the left,
+                                then click <strong>Run 3 km Downscaling</strong>. Every run executes live on ZeroGPU in ~2 seconds.
+                              </p>
+                              <ul class="of-guide-list">
+                                <li><strong>Top strip:</strong> compares blurry 25 km ERA5 input, a single OroFlow-3km scenario, the multi-scenario mean, and real 3 km NOAA HRRR truth.</li>
+                                <li><strong>Bottom strip:</strong> shows the 3 km mountain/coastline elevation map alongside individual ensemble members and forecast uncertainty spread.</li>
+                                <li><strong>Zero-shot test:</strong> choose <em>Cascades (Unseen Mountains)</em> to evaluate on a mountain range never seen during training.</li>
+                              </ul>
+                            </div>
+                            """
                         )
                         hdr_main = gr.Markdown(
-                            "25 km Input vs. OroFlow-3km vs. 3 km NOAA HRRR Ground Truth",
+                            "25 km input vs. OroFlow-3km vs. 3 km NOAA HRRR ground truth",
                             visible=False,
-                            elem_classes=["of-sec-title"],
+                            elem_classes=["of-sec-heading"],
                         )
                         img_main = gr.Image(show_label=False, container=False, type="pil", visible=False)
                         hdr_ens = gr.Markdown(
-                            "3 km Terrain Conditioning, Ensemble Diversity & Uncertainty Spread",
+                            "3 km terrain conditioning, ensemble members, and forecast spread",
                             visible=False,
-                            elem_classes=["of-sec-title"],
+                            elem_classes=["of-sec-heading"],
                         )
                         img_ens = gr.Image(show_label=False, container=False, type="pil", visible=False)
 
