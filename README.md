@@ -2,6 +2,8 @@
 
 **Terrain-Aware Residual Rectified Flow for Fast 25 km → 3 km Weather Downscaling**
 
+[![Live ZeroGPU Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ZeroGPU%20Space-blue)](https://huggingface.co/spaces/Divi19/OroFlow-3km)
+[![Model: Divi19/oroflow-3km](https://img.shields.io/badge/%F0%9F%A4%97%20Model-oroflow--3km-yellow)](https://huggingface.co/Divi19/oroflow-3km)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Params: 73.3M](https://img.shields.io/badge/Total%20Params-73.3M-brightgreen.svg)]()
 [![Inference: 41ms A100](https://img.shields.io/badge/Inference-41ms%20(A100)%20%7C%20320ms%20(T4)-orange.svg)]()
@@ -74,6 +76,7 @@ All models are evaluated on **unseen 2025 NOAA HRRRv4 ground truth** (`256×256`
 | Artifact | Repo | Description |
 |---|---|---|
 | **OroFlow-3km (Unified Model)** | `Divi19/oroflow-3km` | Complete `73.3M` pipeline (`stage1/` + `stage2/` + `residual_stats.json` + 2025 visual maps) |
+| **Live ZeroGPU Demo Space** | `Divi19/OroFlow-3km` | Interactive Gradio Space running live 25 km → 3 km inference on unseen 2025 weather |
 | **5-Year Paired Dataset (2021–2025)** | `Divi19/oroflow-era5-hrrr-3km` | 60 monthly shards (99.82% coverage) + 3 km terrain + benchmark maps |
 
 ---

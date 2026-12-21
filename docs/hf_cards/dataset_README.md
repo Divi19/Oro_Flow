@@ -18,7 +18,7 @@ size_categories:
 
 A clean, pre-aligned, local-SSD-ready 5-year benchmark dataset pairing **25 km ARCO-ERA5** global reanalysis inputs with **3 km NOAA HRRRv4** ground truth and **3 km terrain/topography** across 4 distinct US weather regimes.
 
-Built for fast, reproducible training and zero-shot terrain evaluation of weather downscaling models — including **[OroFlow Stage-1](https://huggingface.co/Divi19/oroflow-stage1-cnext)** and **[OroFlow Stage-2 Rectified Flow](https://huggingface.co/Divi19/oroflow-stage2-rf)**.
+Built for fast, reproducible training and zero-shot terrain evaluation of weather downscaling models — including **[OroFlow-3km (`Divi19/oroflow-3km`)](https://huggingface.co/Divi19/oroflow-3km)** and its **[Live ZeroGPU Demo Space](https://huggingface.co/spaces/Divi19/OroFlow-3km)**.
 
 ---
 

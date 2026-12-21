@@ -20,6 +20,11 @@ tags:
 
 **Fast, Pure-PyTorch Terrain-Aware Residual Rectified Flow for 25 km → 3 km Weather Downscaling**
 
+[![Live ZeroGPU Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ZeroGPU%20Space-blue)](https://huggingface.co/spaces/Divi19/OroFlow-3km)
+[![5-Year Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-oroflow--era5--hrrr--3km-yellow)](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km)
+[![Code: GitHub](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Divi19/Oro_Flow)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green)](https://github.com/Divi19/Oro_Flow/blob/main/LICENSE)
+
 **OroFlow-3km** is a lightweight (**73.3M total parameters**), Apache-2.0 generative weather downscaling pipeline that turns blurry **25 km global weather forecasts** (ERA5 / ECMWF IFS) + a **3 km mountain & coastline map** into sharp **3 km local weather** (`T2m`, `U10`, `V10`, and composite storm radar `REFC`) — plus calibrated 16-scenario uncertainty ensembles — in **4 to 8 ODE steps**.
 
 This repository bundles the complete two-stage pipeline in one place:
@@ -147,10 +152,11 @@ t2m_celsius = ensemble_phys[:, 0] - 273.15
 
 ---
 
-## Dataset & Code
+## Interactive Demo, Dataset & Code
 
+- **Live ZeroGPU Demo Space:** [`Divi19/OroFlow-3km`](https://huggingface.co/spaces/Divi19/OroFlow-3km) *(run live 25 km → 3 km inference on unseen 2025 weather in your browser)*
 - **Paired 5-Year Dataset (2021–2025):** [`Divi19/oroflow-era5-hrrr-3km`](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km)
-- **Source Code & Interactive Gradio Demo:** [github.com/Divi19/Oro_Flow](https://github.com/Divi19/Oro_Flow)
+- **Source Code:** [github.com/Divi19/Oro_Flow](https://github.com/Divi19/Oro_Flow)
 
 ## Limitations & Responsible Use
 

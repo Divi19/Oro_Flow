@@ -2,7 +2,7 @@ torch>=2.4
 numpy>=1.26
 scipy>=1.13
 matplotlib>=3.9
+pillow>=10.0
 huggingface_hub>=0.25
 safetensors>=0.4
-gradio>=5.0
-git+https://github.com/Divi19/Oro_Flow.git
+gradio>=5.0,<6.0
