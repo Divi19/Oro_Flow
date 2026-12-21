@@ -33,7 +33,8 @@ def test_gradio_app_syntax_and_requirements() -> None:
     req_txt = REPO_ROOT / "app/requirements.txt"
     py_compile.compile(str(app_py), doraise=True)
     reqs = req_txt.read_text()
-    assert "gradio" in reqs
+    space_readme = (REPO_ROOT / "app/README.md").read_text()
+    assert "sdk_version:" in space_readme
     assert "torch" in reqs
     assert "huggingface_hub" in reqs
 
