@@ -30,6 +30,7 @@ tags:
 
 [![Live ZeroGPU Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ZeroGPU%20Space-blue)](https://huggingface.co/spaces/Divi19/OroFlow-3km)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Divi19/Oro_Flow/blob/main/notebooks/oroflow_3km_quickstart.ipynb)
+[![PyPI](https://img.shields.io/pypi/v/oroflow?color=blue)](https://pypi.org/project/oroflow/)
 [![5-Year Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-oroflow--era5--hrrr--3km-yellow)](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km)
 [![Code: GitHub](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Divi19/Oro_Flow)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green)](https://github.com/Divi19/Oro_Flow/blob/main/LICENSE)
@@ -115,7 +116,7 @@ Evaluated on strictly unseen 2025 NOAA HRRRv4 ground truth (`256×256` tiles at 
 ## Quickstart (Single Repo, Pure PyTorch)
 
 ```bash
-pip install git+https://github.com/Divi19/Oro_Flow.git
+pip install oroflow
 ```
 
 ```python
