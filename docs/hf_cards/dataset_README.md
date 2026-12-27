@@ -4,14 +4,26 @@ task_categories:
   - image-to-image
 tags:
   - weather
+  - weather-forecasting
   - climate
+  - meteorology
   - downscaling
+  - super-resolution
   - era5
   - hrrr
+  - noaa
+  - corrdiff
+  - geospatial
   - earth-observation
   - physics-ml
 size_categories:
   - 10K<n<100K
+configs:
+  - config_name: preview_2025
+    default: true
+    data_files:
+      - split: test
+        path: preview/samples.parquet
 ---
 
 # OroFlow-ERA5-HRRR-3km: 5-Year Paired Weather Downscaling Dataset (2021–2025)

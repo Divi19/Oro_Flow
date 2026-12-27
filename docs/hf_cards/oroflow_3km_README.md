@@ -6,21 +6,30 @@ datasets:
   - Divi19/oroflow-era5-hrrr-3km
 tags:
   - weather
+  - weather-forecasting
+  - forecasting
   - climate
+  - meteorology
   - downscaling
   - super-resolution
+  - corrdiff
   - rectified-flow
+  - diffusion
   - physics-ml
   - earth-observation
+  - earth2
+  - geospatial
+  - noaa
   - hrrr
   - era5
 ---
 
 # OroFlow-3km (`73.3M`)
 
-**Fast, Pure-PyTorch Terrain-Aware Residual Rectified Flow for 25 km → 3 km Weather Downscaling**
+**Lightweight Pure-PyTorch CorrDiff Alternative — Terrain-Aware Residual Rectified Flow for 25 km ERA5 → 3 km HRRR Weather Downscaling**
 
 [![Live ZeroGPU Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ZeroGPU%20Space-blue)](https://huggingface.co/spaces/Divi19/OroFlow-3km)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Divi19/Oro_Flow/blob/main/notebooks/oroflow_3km_quickstart.ipynb)
 [![5-Year Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-oroflow--era5--hrrr--3km-yellow)](https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km)
 [![Code: GitHub](https://img.shields.io/badge/Code-GitHub-black)](https://github.com/Divi19/Oro_Flow)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green)](https://github.com/Divi19/Oro_Flow/blob/main/LICENSE)

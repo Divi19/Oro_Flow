@@ -3,6 +3,7 @@
 **Terrain-Aware Residual Rectified Flow for Fast 25 km → 3 km Weather Downscaling**
 
 [![Live ZeroGPU Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ZeroGPU%20Space-blue)](https://huggingface.co/spaces/Divi19/OroFlow-3km)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Divi19/Oro_Flow/blob/main/notebooks/oroflow_3km_quickstart.ipynb)
 [![Model: Divi19/oroflow-3km](https://img.shields.io/badge/%F0%9F%A4%97%20Model-oroflow--3km-yellow)](https://huggingface.co/Divi19/oroflow-3km)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Params: 73.3M](https://img.shields.io/badge/Total%20Params-73.3M-brightgreen.svg)]()
