@@ -7,7 +7,7 @@ name = "oroflow"
 version = "0.1.0"
 description = "Terrain-Aware Residual Rectified Flow for 25 km to 3 km ERA5-to-HRRR Weather Downscaling"
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 authors = [
     {name = "Divieleisch Ranjan", email = "DivieleischRanjan19052005@gmail.com"},
 ]
@@ -30,7 +30,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",

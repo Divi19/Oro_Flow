@@ -46,12 +46,12 @@ def _make_wrapper(number_of_samples: int = 3) -> OroFlow3kmDx:
     era5_norm = ChannelNormalizer(
         mean=np.zeros(13, dtype=np.float32),
         std=np.ones(13, dtype=np.float32),
-        log1p_channels=(),
+        log_channels=(),
     )
     target_norm = ChannelNormalizer(
         mean=np.array([285.0, 0.0, 0.0, 0.0], dtype=np.float32),
         std=np.array([10.0, 5.0, 5.0, 1.0], dtype=np.float32),
-        log1p_channels=(3,),
+        log_channels=(3,),
     )
     res_norm = ResidualNormalizer(mean=[0.0, 0.0, 0.0, 0.0], std=[1.0, 1.0, 1.0, 1.0])
     terrain = np.zeros((6, 256, 256), dtype=np.float32)

@@ -143,7 +143,7 @@ def train_stage2_rf_steps(
 
     opt = torch.optim.AdamW(stage2.parameters(), lr=lr, weight_decay=0.0)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(num_steps, 1), eta_min=lr * 0.05)
-    ema = PostHocEMA(stage2, betas=ema_betas)
+    ema = PostHocEMA(stage2, sigma_rels=(0.05, 0.10))
 
     history: list[dict[str, float]] = []
     data_iter = iter(loader)
