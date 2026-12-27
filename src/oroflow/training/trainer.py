@@ -194,7 +194,7 @@ def train_stage2_rf_steps(
         scaler.update()
         opt.zero_grad(set_to_none=True)
         sched.step()
-        ema.update(stage2)
+        ema.update(stage2, step)
 
         accum_metrics["step"] = float(step)
         history.append(accum_metrics)

@@ -257,7 +257,9 @@ class OroFlow3kmDx(nn.Module):
         bsz = era5_norm.shape[0]
 
         ts_unix = _extract_unix_timestamp(coords)
-        solar_np = compute_solar_features(self.lats, self.lons, ts_unix)
+        solar_np = compute_solar_features(
+            self.lats, self.lons, datetime.fromtimestamp(ts_unix, tz=timezone.utc)
+        )
         solar_t = torch.from_numpy(solar_np).to(device=device, dtype=torch.float32)
         static_single = torch.cat([self.terrain_norm.to(device=device), solar_t], dim=0)
         static_hr = static_single.unsqueeze(0).expand(bsz, -1, -1, -1)
