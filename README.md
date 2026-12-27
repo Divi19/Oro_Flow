@@ -98,7 +98,7 @@ from oroflow.training.stage2_trainer import ResidualNormalizer
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-model_dir = Path(snapshot_download("Divi19/oroflow-3km", allow_patterns=["stage1/*", "stage2/*", "residual_stats.json"]))
+model_dir = Path(snapshot_download("Divi19/oroflow-3km", allow_patterns=["config.json", "stage1/*", "stage2/*", "residual_stats.json"]))
 stage1 = Stage1CNextUNet.from_pretrained(model_dir / "stage1").to(device).eval()
 stage2 = Stage2EDM2RFUNet.from_pretrained(model_dir / "stage2").to(device).eval()
 res_norm = ResidualNormalizer.from_json(model_dir / "residual_stats.json")

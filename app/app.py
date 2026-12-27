@@ -194,7 +194,7 @@ def _load_assets() -> dict[str, Any]:
     local_model_dir = Path(
         snapshot_download(
             repo_id=MODEL_REPO,
-            allow_patterns=["stage1/*", "stage2/*", "residual_stats.json"],
+            allow_patterns=["config.json", "stage1/*", "stage2/*", "residual_stats.json"],
             token=HF_TOKEN,
         )
     )
