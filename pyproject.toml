@@ -5,10 +5,40 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "oroflow"
 version = "0.1.0"
-description = "Terrain-Aware Residual Rectified Flow for 25km-to-3km Weather Downscaling"
+description = "Terrain-Aware Residual Rectified Flow for 25 km to 3 km ERA5-to-HRRR Weather Downscaling"
 readme = "README.md"
 license = {text = "Apache-2.0"}
+authors = [
+    {name = "Divieleisch Ranjan", email = "DivieleischRanjan19052005@gmail.com"},
+]
 requires-python = ">=3.10"
+keywords = [
+    "weather",
+    "weather-forecasting",
+    "downscaling",
+    "super-resolution",
+    "rectified-flow",
+    "era5",
+    "hrrr",
+    "corrdiff",
+    "earth2studio",
+    "pytorch",
+    "climate-ai",
+    "meteorology",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.12",
@@ -17,6 +47,13 @@ dependencies = [
     "huggingface_hub>=0.25",
     "safetensors>=0.4",
 ]
+
+[project.urls]
+Homepage = "https://huggingface.co/Divi19/oroflow-3km"
+Repository = "https://github.com/Divi19/Oro_Flow"
+"Live Demo" = "https://huggingface.co/spaces/Divi19/OroFlow-3km"
+Dataset = "https://huggingface.co/datasets/Divi19/oroflow-era5-hrrr-3km"
+"Bug Tracker" = "https://github.com/Divi19/Oro_Flow/issues"
 
 [project.optional-dependencies]
 data = [

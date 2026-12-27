@@ -121,6 +121,20 @@ with torch.inference_mode():
 
 ---
 
+## Earth2Studio Drop-In Wrapper
+
+OroFlow also ships an `earth2studio`-compatible diagnostic wrapper (`oroflow.earth2studio.OroFlow3kmDx`) matching `CorrDiffEra5Hrrr`'s `input_coords` / `output_coords` / `load_model` conventions in pure PyTorch:
+
+```python
+from oroflow.earth2studio import OroFlow3kmDx
+
+model = OroFlow3kmDx.load_model(region="cascades", number_of_samples=8, num_steps=4, method="midpoint", device="cuda")
+# x: (B, 13, H, W) physical ERA5 ordered as model.input_coords()["variable"]
+y, out_coords = model(x, coords)  # (8, B, 4, 256, 256) -> ("t2m", "u10m", "v10m", "refc")
+```
+
+---
+
 ## Running the Interactive Demo Locally
 
 ```bash
